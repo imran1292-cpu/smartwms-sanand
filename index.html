@@ -110,6 +110,23 @@
 
         <!-- Tab 1: Master Data -->
         <div id="tab-master" class="space-y-6">
+            <!-- Admin Quick Clear Permission Panel (Only visible to Admin) -->
+            <div id="admin-clear-perm-panel" class="hidden bg-indigo-50 border border-indigo-200 rounded-lg p-4 space-y-2 shadow-sm">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h4 class="font-bold text-indigo-950 text-sm">🛡️ Admin: Clear बटन अनुमति प्रबंधन (User-wise Control)</h4>
+                        <p class="text-xs text-indigo-800">सामान्य यूज़र को Clear बटन नहीं दिखेंगे। जिस यूज़र ID / Email को अनुमति देंगे, केवल उसी को Clear बटन दिखेंगे।</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="quick-clear-user-input" placeholder="User ID / Email (e.g. user1@sanand.com)" class="p-1.5 border border-indigo-300 rounded text-xs bg-white w-56">
+                        <button type="button" onclick="grantClearPermissionFromInput()" class="px-3 py-1.5 bg-indigo-600 text-white rounded text-xs font-bold hover:bg-indigo-700">
+                            + Allow Clear
+                        </button>
+                    </div>
+                </div>
+                <div id="allowed-clear-users-chips" class="flex flex-wrap items-center gap-1.5 pt-1 text-xs"></div>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="bg-white border rounded-lg p-4 space-y-3 shadow-sm">
                     <div class="flex justify-between items-center">
@@ -120,7 +137,7 @@
                     <button onclick="handleMasterUpload('plant')" class="w-full py-2 bg-blue-600 text-white rounded text-xs font-bold hover:bg-blue-700">
                         Upload Plant Master
                     </button>
-                    <button onclick="clearMasterData('plant')" class="w-full py-1.5 bg-red-50 text-red-700 border border-red-200 rounded text-xs font-bold hover:bg-red-100">
+                    <button data-clear-btn="true" onclick="clearMasterData('plant')" class="hidden w-full py-1.5 bg-red-50 text-red-700 border border-red-200 rounded text-xs font-bold hover:bg-red-100">
                         🗑️ Clear Plant Master
                     </button>
                 </div>
@@ -134,7 +151,7 @@
                     <button onclick="handleMasterUpload('material')" class="w-full py-2 bg-blue-600 text-white rounded text-xs font-bold hover:bg-blue-700">
                         Upload Material Master
                     </button>
-                    <button onclick="clearMasterData('material')" class="w-full py-1.5 bg-red-50 text-red-700 border border-red-200 rounded text-xs font-bold hover:bg-red-100">
+                    <button data-clear-btn="true" onclick="clearMasterData('material')" class="hidden w-full py-1.5 bg-red-50 text-red-700 border border-red-200 rounded text-xs font-bold hover:bg-red-100">
                         🗑️ Clear Material Master
                     </button>
                 </div>
@@ -166,7 +183,7 @@
                     <button onclick="handleBulkStockExcelUpload()" class="px-4 py-2 bg-emerald-600 text-white rounded text-xs font-bold hover:bg-emerald-700">
                         ⬆️ Upload Bulk Stock
                     </button>
-                    <button onclick="clearBulkStockData()" class="px-4 py-2 bg-red-100 text-red-700 border border-red-300 rounded text-xs font-bold hover:bg-red-200">
+                    <button data-clear-btn="true" onclick="clearBulkStockData()" class="hidden px-4 py-2 bg-red-100 text-red-700 border border-red-300 rounded text-xs font-bold hover:bg-red-200">
                         🗑️ Clear All Inward / Bulk Stock
                     </button>
                 </div>
@@ -182,7 +199,7 @@
                         <p class="text-xs text-slate-500">Vehicle Header: Plant code → Plant Name → Invoice No → Vehicle No → Transpport Name | Item Row: Material Code → Description → Pack Size → Unit → MRP → Qty. → Bin/Line-1/Zone → Remarks</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button onclick="clearBulkStockData()" class="px-3 py-2 bg-red-100 text-red-700 border border-red-300 rounded text-xs font-bold hover:bg-red-200">
+                        <button data-clear-btn="true" onclick="clearBulkStockData()" class="hidden px-3 py-2 bg-red-100 text-red-700 border border-red-300 rounded text-xs font-bold hover:bg-red-200">
                             🗑️ Clear All Inward
                         </button>
                         <button onclick="addInwardRow()" class="px-3 py-2 bg-blue-100 text-blue-800 rounded text-xs font-bold hover:bg-blue-200">
@@ -661,6 +678,7 @@
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-canTransfer" class="mgr-perm"> Bin-to-Bin Transfer</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-canReverse" class="mgr-perm"> Admin Pick Slip Reversal</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-canBackup" class="mgr-perm"> Backup / Restore</label>
+                        <label class="flex items-center gap-2 text-red-700 font-semibold"><input type="checkbox" id="perm-canClearData" class="mgr-perm"> 🗑️ Show Clear Buttons</label>
                     </div>
                 </div>
 
@@ -723,7 +741,7 @@
         const PERMISSION_KEYS = [
             "canMaster", "canInward", "canDispatch", "canStock",
             "canSummary", "canRacks", "canConvert", "canTransfer",
-            "canReverse", "canBackup"
+            "canReverse", "canBackup", "canClearData"
         ];
         const PERMISSION_LABELS = {
             canMaster: "Master",
@@ -735,7 +753,8 @@
             canConvert: "Convert",
             canTransfer: "Transfer",
             canReverse: "Reversal",
-            canBackup: "Backup/Restore"
+            canBackup: "Backup/Restore",
+            canClearData: "Clear Buttons"
         };
 
         let inwardRecords = JSON.parse(localStorage.getItem("wms_inwards_v34") || "[]");
@@ -830,6 +849,7 @@
 
         function refreshActiveView() {
             if (!getCurrentUser()) return;
+            applyClearButtonVisibility();
             renderInwardTable();
             if (activeTabName === "dispatch") {
                 const prevCust = document.getElementById("select-customer").value;
@@ -933,6 +953,98 @@
             return Boolean(user.permissions && user.permissions[permKey]);
         }
 
+        // केवल Admin या Admin द्वारा अनुमत यूज़र्स को ही Clear बटन दिखेंगे
+        function canUserSeeClearButtons() {
+            const user = getCurrentUser();
+            if (!user) return false;
+            if (user.role === "admin") return true;
+            return Boolean(user.permissions && user.permissions.canClearData);
+        }
+
+        function applyClearButtonVisibility() {
+            const allowed = canUserSeeClearButtons();
+            document.querySelectorAll('[data-clear-btn="true"]').forEach(btn => {
+                btn.classList.toggle("hidden", !allowed);
+            });
+
+            const user = getCurrentUser();
+            const isAdmin = Boolean(user && user.role === "admin");
+            const adminPanel = document.getElementById("admin-clear-perm-panel");
+            if (adminPanel) {
+                adminPanel.classList.toggle("hidden", !isAdmin);
+                if (isAdmin) {
+                    renderAllowedClearUsersChips();
+                }
+            }
+        }
+
+        function renderAllowedClearUsersChips() {
+            const container = document.getElementById("allowed-clear-users-chips");
+            if (!container) return;
+            const permittedUsers = usersData.filter(u =>
+                u.role === "admin" || Boolean(u.permissions && u.permissions.canClearData)
+            );
+            if (permittedUsers.length === 0) {
+                container.innerHTML = `<span class="text-slate-500">अभी केवल Admin के पास Clear बटन की अनुमति है।</span>`;
+                return;
+            }
+            container.innerHTML = `<span class="font-semibold text-indigo-950">Allowed Users:</span>` + permittedUsers.map(u => {
+                const isDefaultAdmin = u.role === "admin" && String(u.id).toLowerCase() === "admin";
+                const revokeBtn = isDefaultAdmin
+                    ? `<span class="text-[10px] text-indigo-700 font-semibold">(Admin)</span>`
+                    : `<button type="button" onclick="setUserClearPermission('${u.id}', false)" class="ml-1 text-red-600 font-bold hover:text-red-800" title="Remove permission">✕</button>`;
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-indigo-300 text-indigo-950 font-mono font-semibold">${u.id}${revokeBtn}</span>`;
+            }).join("");
+        }
+
+        function setUserClearPermission(targetUserId, allow) {
+            const currentUser = getCurrentUser();
+            if (!currentUser || currentUser.role !== "admin") {
+                alert("❌ केवल Admin ही Clear बटन की अनुमति बदल सकता है।");
+                return;
+            }
+            const cleanId = String(targetUserId || "").trim().toLowerCase();
+            if (!cleanId) return;
+
+            const existingIdx = usersData.findIndex(u => String(u.id).toLowerCase() === cleanId);
+            if (existingIdx >= 0) {
+                if (!usersData[existingIdx].permissions) usersData[existingIdx].permissions = {};
+                usersData[existingIdx].permissions.canClearData = Boolean(allow);
+            } else if (allow) {
+                const perms = {};
+                PERMISSION_KEYS.forEach(k => { perms[k] = false; });
+                perms.canClearData = true;
+                usersData.push({
+                    id: cleanId,
+                    name: cleanId.split("@")[0] || cleanId,
+                    password: String(adminPin),
+                    role: "user",
+                    permissions: perms
+                });
+            }
+
+            syncStateToCloud();
+            applyClearButtonVisibility();
+            if (!document.getElementById("user-modal").classList.contains("hidden")) {
+                renderUsersList();
+            }
+            alert(allow
+                ? `✅ "${cleanId}" को Clear बटन देखने की अनुमति दे दी गई है।`
+                : `✅ "${cleanId}" से Clear बटन की अनुमति हटा दी गई है।`);
+        }
+
+        function grantClearPermissionFromInput() {
+            const input = document.getElementById("quick-clear-user-input");
+            if (!input) return;
+            const val = String(input.value || "").trim().toLowerCase();
+            if (!val) {
+                alert("कृपया User ID या Email डालें।");
+                return;
+            }
+            input.value = "";
+            setUserClearPermission(val, true);
+        }
+
         function getFirstAllowedTab() {
             const tabMap = [
                 { tab: "master", perm: "canMaster" },
@@ -956,6 +1068,7 @@
             if (!user) {
                 loginScreen.classList.remove("hidden");
                 appShell.classList.add("hidden");
+                applyClearButtonVisibility();
                 return;
             }
 
@@ -978,6 +1091,8 @@
                 const pKey = btn.getAttribute("data-perm");
                 btn.classList.toggle("hidden", !hasPermission(pKey));
             });
+
+            applyClearButtonVisibility();
 
             const firstTab = getFirstAllowedTab();
             if (firstTab) {
@@ -1080,7 +1195,13 @@
             const isAdmin = role === "admin";
             PERMISSION_KEYS.forEach(k => {
                 const cb = document.getElementById("perm-" + k);
-                if (cb) cb.checked = isAdmin;
+                if (!cb) return;
+                // सामान्य user रोल में Clear बटन डिफ़ॉल्ट रूप से OFF (false) रहें
+                if (!isAdmin && k === "canClearData") {
+                    cb.checked = false;
+                } else {
+                    cb.checked = isAdmin;
+                }
             });
         }
 
@@ -1158,6 +1279,7 @@
             usersData = usersData.filter(u => String(u.id).toLowerCase() !== String(uid).toLowerCase());
             syncStateToCloud();
             renderUsersList();
+            applyClearButtonVisibility();
         }
 
         function renderUsersList() {
@@ -1546,6 +1668,8 @@
             document.getElementById("tab-" + tab).classList.remove("hidden");
             document.getElementById("btn-" + tab).className = "px-4 py-2 bg-blue-600 text-white rounded-lg font-medium shadow";
 
+            applyClearButtonVisibility();
+
             if (tab === "inward") {
                 const container = document.getElementById("inward-rows-container");
                 if (container.children.length === 0) addInwardRow();
@@ -1660,6 +1784,10 @@
         }
 
         function clearMasterData(type) {
+            if (!canUserSeeClearButtons()) {
+                alert("❌ आपको Master Data क्लियर करने की अनुमति नहीं है।");
+                return;
+            }
             if (type === "material") {
                 if (!confirm("⚠️ क्या आप पूरा Material Master डेटा हटाना चाहते हैं?")) return;
                 materialMasterData = [];
@@ -1674,6 +1802,10 @@
         }
 
         function clearBulkStockData() {
+            if (!canUserSeeClearButtons()) {
+                alert("❌ आपको Inward / Bulk Stock क्लियर करने की अनुमति नहीं है।");
+                return;
+            }
             if (!confirm("⚠️ क्या आप पूरा Inward / Bulk Stock डेटा हटाना चाहते हैं? इससे Stock Report और Bin/Line-1 स्टॉक भी खाली हो जाएगा।")) return;
             inwardRecords = [];
             syncStateToCloud();
