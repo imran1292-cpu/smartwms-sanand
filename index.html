@@ -172,7 +172,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <div>
                         <h3 class="font-bold text-slate-800">📥 Bulk Stock Excel Upload</h3>
-                        <p class="text-xs text-slate-500">एक साथ 2,400 Bins (AA01-TF20), Zone-A से Zone-T फ़्लोर या Line-1 में ओपनिंग/बल्क स्टॉक अपलोड करें। (बिन में पहले से दूसरा मटीरियल या ABC में &gt;4 BRL होने पर Yes/No कन्फ़र्मेशन पॉपअप आएगा)</p>
+                        <p class="text-xs text-slate-500">एक साथ 2,400 Bins (AA01-TF20), Zone-A से Zone-T फ़्लोर या Line-1 में ओपनिंग/बल्क स्टॉक अपलोड करें। (नियम: किसी भी रैक बिन में अधिकतम 4 BRL ही स्टोर होंगे; बिन में पहले से दूसरा मटीरियल होने पर Yes/No पॉपअप आएगा)</p>
                     </div>
                     <button onclick="downloadStockUploadTemplate()" class="px-3 py-1.5 bg-slate-100 text-slate-700 border rounded text-xs font-bold hover:bg-slate-200">
                         📄 Download Stock Excel Format
@@ -196,7 +196,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
                     <div>
                         <h3 class="font-bold text-slate-800">📥 Manual Stock &amp; Vehicle Inward</h3>
-                        <p class="text-xs text-slate-500">Allowed Location: 2,400 Bins (AA01–TF20), Line-1, या Zone-A से Zone-T | बिन में पहले से दूसरा मटीरियल/यूनिट या ABC में &gt;4 BRL होने पर Yes/No चेतावनी पॉपअप आएगा।</p>
+                        <p class="text-xs text-slate-500">Allowed Location: 2,400 Bins (AA01–TF20), Line-1, या Zone-A से Zone-T | सख्त नियम: रैक बिन में अधिकतम 4 BRL ही स्टोर होंगे; बिन में दूसरा मटीरियल/यूनिट जोड़ने पर Yes/No पॉपअप आएगा।</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button data-clear-btn="true" onclick="clearBulkStockData()" class="hidden px-3 py-2 bg-red-100 text-red-700 border border-red-300 rounded text-xs font-bold hover:bg-red-200">
@@ -1680,6 +1680,10 @@
             };
         }
 
+        function isRackBin(normBin) {
+            return VALID_2400_BIN_SET.has(String(normBin || "").trim().toUpperCase());
+        }
+
         function isABCLevelBin(normBin) {
             const match = String(normBin || "").trim().toUpperCase().match(/^[A-T]([ABC])(0[1-9]|1[0-9]|20)$/);
             return Boolean(match);
@@ -1689,19 +1693,33 @@
             return String(unitStr || "").trim().toUpperCase();
         }
 
-        // जब बिन में पहले से कोई मटीरियल हो या नया मटीरियल/यूनिट डाला जा रहा हो या ABC में >4 BRL हो,
-        // तो हार्ड-ब्लॉक करने के बजाय चेतावनी (Warning) मैसेज तैयार करता है ताकि यूज़र Yes / No में फैसला ले सके।
-        function inspectBinStorageWarnings(normBin, addMatCode, addUnit, addQty, extraRecords = []) {
-            const warnings = [];
+        // 1. सख्त नियम (Hard Block): किसी भी रैक बिन (AA01-TF20) में कुल 4 BRL से ज़्यादा कभी सेव नहीं होगा।
+        // 2. चेतावनी पॉपअप (Yes / No): बिन में पहले से दूसरा मटीरियल या अलग Unit जोड़ने पर यूज़र से Yes / No पूछेगा।
+        function validateAndConfirmBinPlacement(contextLabel, normBin, addMatCode, addUnit, addQty, extraRecords = []) {
             const matCode = String(addMatCode || "").trim().toUpperCase();
             const unit = normalizeUnitCode(addUnit);
             const qty = Number(addQty || 0);
-            if (qty <= 0) return warnings;
+            if (qty <= 0) return true;
 
             const existingInBin = [...inwardRecords, ...extraRecords].filter(r =>
                 normalizeBinCode(r.bin) === normBin && Number(r.qty) > 0
             );
 
+            // HARD BLOCK: किसी भी रैक बिन (AA01–TF20) में अधिकतम 4 BRL ही स्टोर होंगे
+            if (isRackBin(normBin) && unit === "BRL") {
+                const currentBrlQty = existingInBin
+                    .filter(r => normalizeUnitCode(r.sku || r.unit || "") === "BRL")
+                    .reduce((sum, r) => sum + Number(r.qty || 0), 0);
+
+                if (currentBrlQty + qty > 4) {
+                    const remainingBrl = Math.max(0, 4 - currentBrlQty);
+                    alert(`❌ सख्त नियम (${contextLabel}): Bin "${normBin}" में अधिकतम 4 BRL ही स्टोर हो सकते हैं!\n\n• पहले से मौजूद BRL: ${currentBrlQty}\n• आप जोड़ रहे हैं: ${qty} BRL (कुल ${currentBrlQty + qty} BRL हो रहे हैं)\n• इस बिन में अब केवल ${remainingBrl} BRL की ही जगह बाकी है।\n\nयह एंट्री सेव नहीं की जा सकती।`);
+                    return false;
+                }
+            }
+
+            // WARNING POPUP (Yes / No): जब बिन में पहले से स्टॉक/दूसरा मटीरियल हो
+            const warnings = [];
             if (existingInBin.length > 0) {
                 const existingSummary = existingInBin
                     .map(r => `${String(r.mat || "").trim()} (${r.qty} ${normalizeUnitCode(r.sku || r.unit || "")})`)
@@ -1727,30 +1745,14 @@
                 if (unit && unit !== "-") {
                     existingUnits.add(unit);
                 }
-
                 if (existingUnits.size > 1) {
                     warnings.push(`ABC Level Bin "${normBin}" में अलग-अलग Unit (${Array.from(existingUnits).join(", ")}) एक साथ आ रही हैं।`);
                 }
-
-                if (unit === "BRL") {
-                    const currentBrlQty = existingInBin
-                        .filter(r => normalizeUnitCode(r.sku || r.unit || "") === "BRL")
-                        .reduce((sum, r) => sum + Number(r.qty || 0), 0);
-
-                    if (currentBrlQty + qty > 4) {
-                        warnings.push(`ABC Level Bin "${normBin}" की मानक सीमा 4 BRL है, लेकिन कुल ${currentBrlQty + qty} BRL (पहले से ${currentBrlQty} + नए ${qty}) हो रहे हैं।`);
-                    }
-                }
             }
 
-            return warnings;
-        }
-
-        function confirmBinStorageWarnings(contextLabel, normBin, matCode, addUnit, addQty, extraRecords = []) {
-            const warnings = inspectBinStorageWarnings(normBin, matCode, addUnit, addQty, extraRecords);
             if (warnings.length === 0) return true;
 
-            const msg = `⚠️ चेतावनी (${contextLabel} - Bin: ${normBin}, Material: ${matCode}, Qty: ${addQty} ${normalizeUnitCode(addUnit)}):\n\n` +
+            const msg = `⚠️ चेतावनी (${contextLabel} - Bin: ${normBin}, Material: ${matCode}, Qty: ${qty} ${unit}):\n\n` +
                 warnings.map((w, idx) => `${idx + 1}. ${w}`).join("\n") +
                 `\n\nक्या आप इसे ALLOW करके सेव करना चाहते हैं?\n• OK (Yes) दबाएँ = सेव करें\n• Cancel (No) दबाएँ = रोकें और अपनी एंट्री सही करें`;
 
@@ -2053,9 +2055,9 @@
                                 continue;
                             }
                             const bin = locCheck.normalized;
-                            const allowRow = confirmBinStorageWarnings(`Excel Row ${idx + 2}`, bin, mat, unit, qty, batchAccepted);
+                            const allowRow = validateAndConfirmBinPlacement(`Excel Row ${idx + 2}`, bin, mat, unit, qty, batchAccepted);
                             if (!allowRow) {
-                                rejectedRows.push(`Row ${idx + 2} (Mat: ${mat}, Bin: ${bin}): यूज़र ने No/Cancel चुना (सेव नहीं किया गया)।`);
+                                rejectedRows.push(`Row ${idx + 2} (Mat: ${mat}, Bin: ${bin}): नियम उल्लंघन या यूज़र द्वारा अस्वीकृत (सेव नहीं किया गया)।`);
                                 continue;
                             }
 
@@ -2742,9 +2744,8 @@
                         return;
                     }
 
-                    const approved = confirmBinStorageWarnings(`Manual Inward Row ${i + 1}`, locCheck.normalized, mat, sku, qty, stagedItems);
+                    const approved = validateAndConfirmBinPlacement(`Manual Inward Row ${i + 1}`, locCheck.normalized, mat, sku, qty, stagedItems);
                     if (!approved) {
-                        alert(`सेव रोक दिया गया (Row ${i + 1})। कृपया अपनी एंट्री चेक करके सही करें।`);
                         return;
                     }
 
@@ -3030,10 +3031,9 @@
 
             const prevSourceQty = Number(sourceRecord.qty);
             sourceRecord.qty = prevSourceQty - consumeQty;
-            const approved = confirmBinStorageWarnings("Repack / Convert Target", targetBin, targetMat, targetUnit, targetQty);
+            const approved = validateAndConfirmBinPlacement("Repack / Convert Target", targetBin, targetMat, targetUnit, targetQty);
             if (!approved) {
                 sourceRecord.qty = prevSourceQty;
-                alert("कन्वर्ज़न सेव नहीं किया गया। कृपया अपनी एंट्री चेक करके सही करें।");
                 return;
             }
 
@@ -3246,7 +3246,7 @@
 
                 const existingInwardRecords = inwardRecords;
                 inwardRecords = simulatedExisting;
-                const approved = confirmBinStorageWarnings(
+                const approved = validateAndConfirmBinPlacement(
                     `Transfer from ${normSourceBin}`,
                     targetBin,
                     sourceRecord.mat,
@@ -3257,7 +3257,6 @@
                 inwardRecords = existingInwardRecords;
 
                 if (!approved) {
-                    alert("ट्रांसफर सेव नहीं किया गया। कृपया अपनी एंट्री चेक करके सही करें।");
                     return;
                 }
 
