@@ -429,13 +429,12 @@
                                 <th class="p-2">Desc</th>
                                 <th class="p-2">UNIT</th>
                                 <th class="p-2">Qty</th>
-                                <th class="p-2">Pack Size</th>
                                 <th class="p-2">MRP</th>
                                 <th class="p-2">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="dispatch-summary-list" class="text-sm">
-                            <tr><td colspan="13" class="p-4 text-center text-slate-400">कोई डिस्पच रिकॉर्ड उपलब्ध नहीं है।</td></tr>
+                            <tr><td colspan="12" class="p-4 text-center text-slate-400">कोई डिस्पच रिकॉर्ड उपलब्ध नहीं है।</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1536,60 +1535,77 @@
                     const matDesc = item.desc || "-";
                     const unit = item.unit || "-";
                     const qty = item.qty ?? 0;
-                    const packSize = extractPackSize(item);
                     const mrp = item.mrp ?? 0;
 
                     bodyHTML += `<tr>
-                        <td class="px-2.5 py-2 border border-slate-500 font-semibold">${slipNo}</td>
-                        <td class="px-2.5 py-2 border border-slate-500 whitespace-nowrap">${dtOnly}</td>
-                        <td class="px-2.5 py-2 border border-slate-500 whitespace-normal break-words">${cust}</td>
-                        <td class="px-2.5 py-2 border border-slate-500">${invNo}</td>
-                        <td class="px-2.5 py-2 border border-slate-500 font-mono whitespace-normal break-words min-w-[110px]">${bin}</td>
-                        <td class="px-2.5 py-2 border border-slate-500 font-bold whitespace-normal break-words min-w-[115px]">${matCode}</td>
-                        <td class="px-2.5 py-2 border border-slate-500 whitespace-normal break-words">${matDesc}</td>
-                        <td class="px-2.5 py-2 border border-slate-500">${unit}</td>
-                        <td class="px-2.5 py-2 border border-slate-500 text-right font-bold">${qty}</td>
-                        <td class="px-2.5 py-2 border border-slate-500 whitespace-normal break-words min-w-[105px]">${packSize}</td>
-                        <td class="px-2.5 py-2 border border-slate-500 text-right">${mrp}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center font-semibold whitespace-nowrap">${slipNo}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center whitespace-nowrap">${dtOnly}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-left whitespace-normal break-words min-w-[160px]">${cust}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center whitespace-nowrap">${invNo}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center font-mono whitespace-normal break-words min-w-[105px]">${bin}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words min-w-[115px]">${matCode}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-left whitespace-normal break-words min-w-[220px]">${matDesc}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center whitespace-nowrap">${unit}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center whitespace-nowrap">${qty}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center whitespace-nowrap">${mrp}</td>
                     </tr>`;
                 });
 
-                group.unitTotals.forEach(({ unit, totalQty }, idx) => {
-                    const label = idx === 0 ? `Total PickedQty (${group.customer} - By Unit)` : "";
-                    bodyHTML += `<tr class="bg-slate-100 font-bold text-slate-900">
-                        <td colspan="7" class="px-2.5 py-2 border border-slate-500 text-right whitespace-normal break-words">${label}</td>
-                        <td class="px-2.5 py-2 border border-slate-500">${unit}</td>
-                        <td class="px-2.5 py-2 border border-slate-500 text-right">${totalQty}</td>
+                group.unitTotals.forEach(({ unit, totalQty }) => {
+                    bodyHTML += `<tr>
                         <td class="px-2.5 py-2 border border-slate-500"></td>
+                        <td class="px-2.5 py-2 border border-slate-500"></td>
+                        <td class="px-2.5 py-2 border border-slate-500"></td>
+                        <td class="px-2.5 py-2 border border-slate-500"></td>
+                        <td class="px-2.5 py-2 border border-slate-500"></td>
+                        <td class="px-2.5 py-2 border border-slate-500"></td>
+                        <td class="px-2.5 py-2 border border-slate-500"></td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center whitespace-nowrap">${unit}</td>
+                        <td class="px-2.5 py-2 border border-slate-500 text-center whitespace-nowrap">${totalQty}</td>
                         <td class="px-2.5 py-2 border border-slate-500"></td>
                     </tr>`;
                 });
+
+                bodyHTML += `<tr>
+                    <td class="px-2.5 py-2 border border-slate-500"></td>
+                    <td class="px-2.5 py-2 border border-slate-500"></td>
+                    <td class="px-2.5 py-2 border border-slate-500"></td>
+                    <td class="px-2.5 py-2 border border-slate-500"></td>
+                    <td class="px-2.5 py-2 border border-slate-500"></td>
+                    <td class="px-2.5 py-2 border border-slate-500"></td>
+                    <td class="px-2.5 py-2 border border-slate-500 text-left whitespace-normal break-words">Total Picked Qty - By Unit</td>
+                    <td class="px-2.5 py-2 border border-slate-500"></td>
+                    <td class="px-2.5 py-2 border border-slate-500 text-center whitespace-nowrap">${group.volWtTotals.totalUnits}</td>
+                    <td class="px-2.5 py-2 border border-slate-500"></td>
+                </tr>`;
             });
 
-            const footerHTML = `<tr class="bg-blue-50 font-extrabold text-slate-950">
-                <td colspan="7" class="px-2.5 py-2 border border-slate-500 text-right">
-                    Grand Total Units: ${grandTotals.totalUnits} | Total Ltr: ${grandTotals.totalLtr} Ltr | Total Kg: ${grandTotals.totalKg} Kg
-                </td>
-                <td class="px-2.5 py-2 border border-slate-500 text-right font-mono">${grandTotals.totalLtr} Ltr / ${grandTotals.totalKg} Kg</td>
-                <td class="px-2.5 py-2 border border-slate-500 text-right font-mono">${grandTotals.totalUnits}</td>
+            const footerHTML = `<tr>
+                <td class="px-2.5 py-2 border border-slate-500"></td>
+                <td class="px-2.5 py-2 border border-slate-500"></td>
+                <td class="px-2.5 py-2 border border-slate-500"></td>
+                <td class="px-2.5 py-2 border border-slate-500"></td>
+                <td class="px-2.5 py-2 border border-slate-500"></td>
+                <td class="px-2.5 py-2 border border-slate-500"></td>
+                <td class="px-2.5 py-2 border border-slate-500 text-left font-bold whitespace-normal break-words">Grand Total Units: ${grandTotals.totalUnits} | Total Ltr: ${grandTotals.totalLtr} | Total Kg: ${grandTotals.totalKg}</td>
+                <td class="px-2.5 py-2 border border-slate-500"></td>
                 <td class="px-2.5 py-2 border border-slate-500"></td>
                 <td class="px-2.5 py-2 border border-slate-500"></td>
             </tr>`;
 
-            return `<table class="w-full text-left border-collapse border border-slate-500 text-xs text-slate-900 bg-white">
+            return `<table class="w-full border-collapse border border-slate-500 text-xs text-slate-900 bg-white">
                 <thead>
-                    <tr class="bg-slate-100 font-semibold">
-                        <th class="px-2.5 py-2 border border-slate-500">Pick Slip No</th>
-                        <th class="px-2.5 py-2 border border-slate-500">Date</th>
-                        <th class="px-2.5 py-2 border border-slate-500">Customer</th>
-                        <th class="px-2.5 py-2 border border-slate-500">Invoice No</th>
-                        <th class="px-2.5 py-2 border border-slate-500 whitespace-normal break-words min-w-[110px]">Storage Bin / Floor</th>
-                        <th class="px-2.5 py-2 border border-slate-500 whitespace-normal break-words min-w-[115px]">Material Code</th>
-                        <th class="px-2.5 py-2 border border-slate-500">Desc</th>
-                        <th class="px-2.5 py-2 border border-slate-500">UNIT</th>
-                        <th class="px-2.5 py-2 border border-slate-500">Qty</th>
-                        <th class="px-2.5 py-2 border border-slate-500 whitespace-normal break-words min-w-[105px]">Pack Size</th>
-                        <th class="px-2.5 py-2 border border-slate-500">MRP</th>
+                    <tr class="bg-white font-semibold text-center">
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words">Pick Slip No</th>
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words">Date</th>
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words min-w-[160px]">Customer</th>
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words">Invoice No</th>
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words min-w-[105px]">Storage Bin / Floor</th>
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words min-w-[115px]">Material Code</th>
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words min-w-[220px]">Desc</th>
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words">UNIT</th>
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words">Qty</th>
+                        <th class="px-2.5 py-2 border border-slate-500 text-center whitespace-normal break-words">MRP</th>
                     </tr>
                 </thead>
                 <tbody>${bodyHTML}</tbody>
@@ -1663,64 +1679,81 @@
                         "Desc": item.desc || "-",
                         "UNIT": String(item.unit || "-").trim(),
                         "Qty": Number(item.qty || 0),
-                        "Pack Size": extractPackSize(item),
                         "MRP": item.mrp ?? 0
                     });
                 });
 
-                group.unitTotals.forEach(({ unit, totalQty }, idx) => {
+                group.unitTotals.forEach(({ unit, totalQty }) => {
                     excelRows.push({
                         "Pick Slip No": "",
                         "Date": "",
-                        "Customer": group.customer,
+                        "Customer": "",
                         "Invoice No": "",
                         "Storage Bin / Floor": "",
                         "Material Code": "",
-                        "Desc": idx === 0 ? `Total PickedQty (${group.customer} - By Unit)` : "",
+                        "Desc": "",
                         "UNIT": unit,
                         "Qty": totalQty,
-                        "Pack Size": "",
                         "MRP": ""
                     });
+                });
+
+                excelRows.push({
+                    "Pick Slip No": "",
+                    "Date": "",
+                    "Customer": "",
+                    "Invoice No": "",
+                    "Storage Bin / Floor": "",
+                    "Material Code": "",
+                    "Desc": "Total Picked Qty - By Unit",
+                    "UNIT": "",
+                    "Qty": group.volWtTotals.totalUnits,
+                    "MRP": ""
                 });
             });
 
             excelRows.push({
                 "Pick Slip No": "",
                 "Date": "",
-                "Customer": "GRAND TOTAL",
+                "Customer": "",
                 "Invoice No": "",
                 "Storage Bin / Floor": "",
                 "Material Code": "",
                 "Desc": `Grand Total Units: ${grandTotals.totalUnits} | Total Ltr: ${grandTotals.totalLtr} | Total Kg: ${grandTotals.totalKg}`,
-                "UNIT": `${grandTotals.totalLtr} Ltr / ${grandTotals.totalKg} Kg`,
-                "Qty": grandTotals.totalUnits,
-                "Pack Size": "",
+                "UNIT": "",
+                "Qty": "",
                 "MRP": ""
             });
 
             const ws = XLSX.utils.json_to_sheet(excelRows);
             ws["!cols"] = [
+                { wch: 15 },
                 { wch: 14 },
-                { wch: 12 },
-                { wch: 28 },
+                { wch: 34 },
                 { wch: 14 },
-                { wch: 20 },
                 { wch: 18 },
-                { wch: 36 },
+                { wch: 18 },
+                { wch: 44 },
                 { wch: 10 },
                 { wch: 10 },
-                { wch: 16 },
                 { wch: 10 }
             ];
-            Object.keys(ws).forEach(cellAddr => {
-                if (cellAddr.startsWith("!")) return;
-                const cell = ws[cellAddr];
-                if (cell && typeof cell === "object") {
-                    cell.s = cell.s || {};
-                    cell.s.alignment = Object.assign({}, cell.s.alignment, { wrapText: true, vertical: "center" });
+
+            const range = XLSX.utils.decode_range(ws["!ref"] || "A1:J1");
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const addr = XLSX.utils.encode_cell({ r: R, c: C });
+                    if (!ws[addr]) continue;
+                    const isHeader = R === 0;
+                    const isLeftTextCol = C === 2 || C === 6;
+                    ws[addr].s = ws[addr].s || {};
+                    ws[addr].s.alignment = {
+                        horizontal: isHeader ? "center" : (isLeftTextCol ? "left" : "center"),
+                        vertical: "center",
+                        wrapText: true
+                    };
                 }
-            });
+            }
 
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Pick_Slip_Customer_UNIT");
@@ -2798,28 +2831,26 @@
         function renderDispatchSummary() {
             const tbody = document.getElementById("dispatch-summary-list");
             if (dispatchRecords.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="13" class="p-4 text-center text-slate-400">कोई डिस्पच रिकॉर्ड उपलब्ध नहीं है।</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="12" class="p-4 text-center text-slate-400">कोई डिस्पच रिकॉर्ड उपलब्ध नहीं है।</td></tr>`;
                 return;
             }
             let html = "";
             dispatchRecords.forEach(item => {
                 const slipId = item.batchId || item.invoice;
-                const packSize = extractPackSize(item);
                 const normBin = normalizeBinCode(item.bin);
                 html += `<tr class="border-b hover:bg-slate-50">
-                    <td class="p-2"><input type="checkbox" class="summary-checkbox" value="${slipId}"></td>
-                    <td class="p-2 font-mono font-bold text-purple-700">${slipId}</td>
-                    <td class="p-2 text-xs text-slate-600 whitespace-nowrap">${formatDateOnly(item.date)}</td>
-                    <td class="p-2 font-semibold">${item.customer}</td>
-                    <td class="p-2">${item.invoice}</td>
-                    <td class="p-2 bg-blue-50 font-mono font-bold text-blue-800 whitespace-normal break-words min-w-[110px]">${normBin}</td>
-                    <td class="p-2 font-bold whitespace-normal break-words min-w-[115px]">${item.mat}</td>
-                    <td class="p-2 text-xs text-slate-600">${item.desc || "-"}</td>
-                    <td class="p-2 font-semibold">${item.unit || "-"}</td>
-                    <td class="p-2 font-bold text-purple-600">${item.qty}</td>
-                    <td class="p-2 font-semibold text-slate-700 whitespace-normal break-words min-w-[105px]">${packSize}</td>
-                    <td class="p-2 font-semibold">${item.mrp ?? 0}</td>
-                    <td class="p-2 space-x-1 whitespace-nowrap">
+                    <td class="p-2 text-center"><input type="checkbox" class="summary-checkbox" value="${slipId}"></td>
+                    <td class="p-2 text-center font-mono font-bold text-purple-700 whitespace-nowrap">${slipId}</td>
+                    <td class="p-2 text-center text-xs text-slate-600 whitespace-nowrap">${formatDateOnly(item.date)}</td>
+                    <td class="p-2 text-left font-semibold whitespace-normal break-words">${item.customer}</td>
+                    <td class="p-2 text-center whitespace-nowrap">${item.invoice}</td>
+                    <td class="p-2 text-center bg-blue-50 font-mono font-bold text-blue-800 whitespace-normal break-words min-w-[105px]">${normBin}</td>
+                    <td class="p-2 text-center font-bold whitespace-normal break-words min-w-[115px]">${item.mat}</td>
+                    <td class="p-2 text-left text-xs text-slate-600 whitespace-normal break-words min-w-[180px]">${item.desc || "-"}</td>
+                    <td class="p-2 text-center font-semibold whitespace-nowrap">${item.unit || "-"}</td>
+                    <td class="p-2 text-center font-bold text-purple-600 whitespace-nowrap">${item.qty}</td>
+                    <td class="p-2 text-center font-semibold whitespace-nowrap">${item.mrp ?? 0}</td>
+                    <td class="p-2 text-center space-x-1 whitespace-nowrap">
                         <button onclick="reprintSlip('${slipId}')" class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold hover:bg-blue-200">🖨️ Reprint</button>
                         <button onclick="reverseDispatch(${item.id})" class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold hover:bg-red-200">🔒 Admin Reverse</button>
                     </td>
