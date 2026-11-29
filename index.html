@@ -172,7 +172,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <div>
                         <h3 class="font-bold text-slate-800">📥 Bulk Stock Excel Upload</h3>
-                        <p class="text-xs text-slate-500">एक साथ कई बिन या Line-1 में ओपनिंग/बल्क स्टॉक अपलोड करें।</p>
+                        <p class="text-xs text-slate-500">एक साथ कई बिन, Zone-A से Zone-T फ़्लोर या Line-1 में ओपनिंग/बल्क स्टॉक अपलोड करें।</p>
                     </div>
                     <button onclick="downloadStockUploadTemplate()" class="px-3 py-1.5 bg-slate-100 text-slate-700 border rounded text-xs font-bold hover:bg-slate-200">
                         📄 Download Stock Excel Format
@@ -313,7 +313,7 @@
                     </select>
                 </div>
                 <div id="invoice-container" class="space-y-2 text-sm text-slate-600 border-t pt-3">
-                    <p class="text-slate-400">कस्टमर चुनने पर पेंडिंग इनवॉइस और मल्टी-बिन / Line-1 सिलेक्शन विकल्प यहाँ दिखाई देंगे।</p>
+                    <p class="text-slate-400">कस्टमर चुनने पर पेंडिंग इनवॉइस और मल्टी-बिन / Zone Floor / Line-1 सिलेक्शन विकल्प यहाँ दिखाई देंगे।</p>
                 </div>
             </div>
         </div>
@@ -436,6 +436,20 @@
                 <div id="line1-summary-card" class="px-4 py-2 bg-white border border-amber-300 rounded-lg text-sm font-mono font-bold text-amber-950 shadow-sm">
                     Line-1 Total Qty: 0
                 </div>
+            </div>
+
+            <!-- Zone-A to Zone-T Floor Stock Cards -->
+            <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-lg space-y-3 shadow-sm">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h3 class="font-bold text-indigo-950 text-base">🧱 Zone Floor Storage: Zone-A to Zone-T</h3>
+                        <p class="text-xs text-indigo-800">2,400 रैक बिन और Line-1 के अलावा हर ज़ोन (Zone-A से Zone-T) की कुल क्वांटिटी और एंट्री गिनती</p>
+                    </div>
+                    <div id="zone-floor-summary-card" class="px-3 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs font-mono font-bold text-indigo-950">
+                        Zone-A to Zone-T Floor Total Qty: 0
+                    </div>
+                </div>
+                <div id="zone-floor-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-10 gap-2"></div>
             </div>
 
             <div class="flex flex-wrap justify-between items-center gap-2">
@@ -953,7 +967,6 @@
             return Boolean(user.permissions && user.permissions[permKey]);
         }
 
-        // केवल Admin या Admin द्वारा अनुमत यूज़र्स को ही Clear बटन दिखेंगे
         function canUserSeeClearButtons() {
             const user = getCurrentUser();
             if (!user) return false;
@@ -1196,7 +1209,6 @@
             PERMISSION_KEYS.forEach(k => {
                 const cb = document.getElementById("perm-" + k);
                 if (!cb) return;
-                // सामान्य user रोल में Clear बटन डिफ़ॉल्ट रूप से OFF (false) रहें
                 if (!isAdmin && k === "canClearData") {
                     cb.checked = false;
                 } else {
@@ -1426,7 +1438,7 @@
                 const dtOnly = formatDateOnly(item.date);
                 const cust = item.customer || "-";
                 const invNo = item.invoice || "-";
-                const bin = item.bin || "-";
+                const bin = normalizeBinCode(item.bin) || "-";
                 const matCode = item.mat || "-";
                 const matDesc = item.desc || "-";
                 const unit = item.unit || "-";
@@ -1563,7 +1575,7 @@
                 "Date": formatDateOnly(item.date),
                 "Customer": item.customer || "-",
                 "Invoice No": item.invoice || "-",
-                "Storage Bin / Floor": item.bin || "-",
+                "Storage Bin / Floor": normalizeBinCode(item.bin) || "-",
                 "Material Code": String(item.mat || "").trim(),
                 "Desc": item.desc || "-",
                 "UNIT": String(item.unit || "-").trim(),
@@ -1624,11 +1636,24 @@
             return bins;
         }
 
+        function normalizeZoneFloorBin(rawBin) {
+            const cleaned = String(rawBin || "").trim().toUpperCase().replace(/[_\s]+/g, "-");
+            const match = cleaned.match(/^ZONE-?([A-T])$/);
+            if (match) {
+                return "Zone-" + match[1];
+            }
+            return null;
+        }
+
         function normalizeBinCode(rawBin) {
             const cleaned = String(rawBin || "").trim();
             if (!cleaned) return "";
-            if (cleaned.toLowerCase() === "line-1" || cleaned.toLowerCase() === "line1") {
+            if (cleaned.toLowerCase() === "line-1" || cleaned.toLowerCase() === "line1" || cleaned.toLowerCase() === "line_1") {
                 return FLOOR_BIN_NAME;
+            }
+            const zoneFloor = normalizeZoneFloorBin(cleaned);
+            if (zoneFloor) {
+                return zoneFloor;
             }
             return cleaned.toUpperCase();
         }
@@ -1639,6 +1664,7 @@
             if (locationFilter === "Line-1") return normalized === FLOOR_BIN_NAME;
             if (locationFilter.startsWith("RACK_")) {
                 const rackLetter = locationFilter.replace("RACK_", "");
+                if (normalized === "Zone-" + rackLetter) return true;
                 return normalized !== FLOOR_BIN_NAME && normalized.startsWith(rackLetter);
             }
             return true;
@@ -1762,7 +1788,8 @@
             const wsData = [
                 ["Material Code", "Description", "Pack Size", "Unit", "MRP", "Qty.", "Bin/Line-1/Zone", "Remarks"],
                 ["7688213", "Lubricant Oil Bucket", "20 Ltr", "BUCKET", "2500", "50", "AA01", "Opening Stock"],
-                ["7436401", "Industrial Grease Drum", "210 Ltr", "DRUM", "500", "120", "Line-1", "Floor Stock"]
+                ["7436401", "Industrial Grease Drum", "210 Ltr", "DRUM", "500", "120", "Line-1", "Floor Stock"],
+                ["7688213", "MGO 5W-30-4x3.5L HDPE", "14", "CAR", "2100", "50", "Zone-A", "Zone Floor Stock"]
             ];
             const ws = XLSX.utils.aoa_to_sheet(wsData);
             XLSX.utils.book_append_sheet(wb, ws, "Stock_Upload");
@@ -1806,7 +1833,7 @@
                 alert("❌ आपको Inward / Bulk Stock क्लियर करने की अनुमति नहीं है।");
                 return;
             }
-            if (!confirm("⚠️ क्या आप पूरा Inward / Bulk Stock डेटा हटाना चाहते हैं? इससे Stock Report और Bin/Line-1 स्टॉक भी खाली हो जाएगा।")) return;
+            if (!confirm("⚠️ क्या आप पूरा Inward / Bulk Stock डेटा हटाना चाहते हैं? इससे Stock Report और Bin/Zone/Line-1 स्टॉक भी खाली हो जाएगा।")) return;
             inwardRecords = [];
             syncStateToCloud();
             renderInwardTable();
@@ -2035,7 +2062,7 @@
                         <th class="p-2">Pack Size</th>
                         <th class="p-2">MRP</th>
                         <th class="p-2">Pending Qty</th>
-                        <th class="p-2">Multi-Bin / Line-1 Stock &amp; Picking Breakdown</th>
+                        <th class="p-2">Multi-Bin / Zone Floor / Line-1 Stock &amp; Picking Breakdown</th>
                     </tr>
                 </thead>
                 <tbody class="text-sm">`;
@@ -2054,10 +2081,14 @@
                 let binListHTML = `<div class="space-y-1.5 p-2 bg-slate-50 border rounded" data-required-qty="${pendingQty}" data-inv-idx="${idx}">`;
                 if (availableBins.length > 0) {
                     availableBins.forEach((b, bIdx) => {
-                        const binBadgeColor = b.bin === FLOOR_BIN_NAME ? "text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded" : "text-blue-800";
+                        const normBinName = normalizeBinCode(b.bin);
+                        const isZoneFloor = Boolean(normalizeZoneFloorBin(normBinName));
+                        const binBadgeColor = normBinName === FLOOR_BIN_NAME
+                            ? "text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded"
+                            : (isZoneFloor ? "text-indigo-900 bg-indigo-100 px-1.5 py-0.5 rounded" : "text-blue-800");
                         binListHTML += `<div class="flex items-center gap-2 text-xs">
                             <input type="checkbox" class="bin-checkbox-${idx}" data-inv-idx="${idx}" data-bin="${b.bin}" data-mat="${matCode}">
-                            <span class="font-mono font-bold ${binBadgeColor}">Bin: ${b.bin}</span>
+                            <span class="font-mono font-bold ${binBadgeColor}">Bin: ${normBinName}</span>
                             <span class="text-slate-600">(Avail: ${b.qty}, MRP: ${b.mrp ?? mrp})</span>
                             <input type="number" id="pick-qty-${idx}-${bIdx}" value="" placeholder="Pick Qty" class="p-1 border rounded text-xs w-20 bg-white bin-qty-input-${idx}" oninput="validatePartialPick(${idx}, ${pendingQty})" disabled>
                         </div>`;
@@ -2176,15 +2207,19 @@
                 }
 
                 for (const bChk of binCheckboxes) {
-                    const binName = bChk.dataset.bin;
+                    const rawBinName = bChk.dataset.bin;
+                    const normBinName = normalizeBinCode(rawBinName);
                     const bIdx = Array.from(bChk.closest("div").parentNode.children).indexOf(bChk.closest("div"));
                     const qtyInput = document.getElementById(`pick-qty-${idx}-${bIdx}`);
                     const pickQty = Number(qtyInput ? qtyInput.value : 0);
 
                     if (pickQty > 0) {
-                        const binStockRecord = inwardRecords.find(r => r.bin === binName && String(r.mat).trim().toUpperCase() === matCode.toUpperCase());
+                        const binStockRecord = inwardRecords.find(r =>
+                            (r.bin === rawBinName || normalizeBinCode(r.bin) === normBinName) &&
+                            String(r.mat).trim().toUpperCase() === matCode.toUpperCase()
+                        );
                         if (!binStockRecord || Number(binStockRecord.qty) < pickQty) {
-                            alert(`एरर: बिन ${binName} में पर्याप्त ${matCode} स्टॉक उपलब्ध नहीं है!`);
+                            alert(`एरर: बिन ${normBinName} में पर्याप्त ${matCode} स्टॉक उपलब्ध नहीं है!`);
                             return;
                         }
 
@@ -2202,7 +2237,7 @@
                             date: todayDateStr,
                             customer: selectedCust,
                             invoice: invoiceNo,
-                            bin: binName,
+                            bin: normBinName,
                             mat: matCode,
                             desc: matDesc,
                             unit,
@@ -2273,10 +2308,14 @@
             if (recordIdx === -1) return;
 
             const rec = dispatchRecords[recordIdx];
-            const confirmMsg = `Admin Confirmed: क्या आप इस डिस्पच / Pick Slip (${rec.batchId || rec.invoice}, Qty: ${rec.qty}, Bin: ${rec.bin}) को रिवर्स करना चाहते हैं?`;
+            const normBin = normalizeBinCode(rec.bin);
+            const confirmMsg = `Admin Confirmed: क्या आप इस डिस्पच / Pick Slip (${rec.batchId || rec.invoice}, Qty: ${rec.qty}, Bin: ${normBin}) को रिवर्स करना चाहते हैं?`;
 
             if (confirm(confirmMsg)) {
-                const binRec = inwardRecords.find(r => r.bin === rec.bin && String(r.mat).trim().toUpperCase() === rec.mat.toUpperCase());
+                const binRec = inwardRecords.find(r =>
+                    (r.bin === rec.bin || normalizeBinCode(r.bin) === normBin) &&
+                    String(r.mat).trim().toUpperCase() === rec.mat.toUpperCase()
+                );
                 if (binRec) {
                     binRec.qty = Number(binRec.qty) + Number(rec.qty);
                 } else {
@@ -2295,7 +2334,7 @@
                         mrp: rec.mrp ?? 0,
                         batch: "REV",
                         qty: rec.qty,
-                        bin: rec.bin,
+                        bin: normBin,
                         remarks: "Dispatch Reversal"
                     });
                 }
@@ -2342,7 +2381,7 @@
                     return String(item.mat || "").toUpperCase().includes(q) || String(item.desc || "").toUpperCase().includes(q);
                 })
                 .map(item => ({
-                    "Storage Bin": item.bin,
+                    "Storage Bin": normalizeBinCode(item.bin),
                     "Material Code": item.mat,
                     "Description": item.desc || "-",
                     "Unit": item.sku || "-",
@@ -2384,9 +2423,12 @@
 
             let html = "";
             rows.forEach(item => {
+                const isZoneFloor = Boolean(normalizeZoneFloorBin(item["Storage Bin"]));
                 const binStyle = item["Storage Bin"] === FLOOR_BIN_NAME
                     ? "font-mono font-bold text-amber-800 bg-amber-100"
-                    : (item.isEmpty ? "font-mono font-bold text-emerald-800 bg-emerald-50" : "font-mono font-bold text-blue-800");
+                    : (isZoneFloor
+                        ? "font-mono font-bold text-indigo-900 bg-indigo-100"
+                        : (item.isEmpty ? "font-mono font-bold text-emerald-800 bg-emerald-50" : "font-mono font-bold text-blue-800"));
                 const descStyle = item.isEmpty ? "text-xs font-semibold text-emerald-700" : "text-xs text-slate-600";
                 const qtyStyle = item.isEmpty ? "font-bold text-slate-400" : "font-bold text-green-600";
 
@@ -2439,13 +2481,14 @@
             dispatchRecords.forEach(item => {
                 const slipId = item.batchId || item.invoice;
                 const packSize = extractPackSize(item);
+                const normBin = normalizeBinCode(item.bin);
                 html += `<tr class="border-b hover:bg-slate-50">
                     <td class="p-2"><input type="checkbox" class="summary-checkbox" value="${slipId}"></td>
                     <td class="p-2 font-mono font-bold text-purple-700">${slipId}</td>
                     <td class="p-2 text-xs text-slate-600 whitespace-nowrap">${formatDateOnly(item.date)}</td>
                     <td class="p-2 font-semibold">${item.customer}</td>
                     <td class="p-2">${item.invoice}</td>
-                    <td class="p-2 bg-blue-50 font-mono font-bold text-blue-800">${item.bin}</td>
+                    <td class="p-2 bg-blue-50 font-mono font-bold text-blue-800">${normBin}</td>
                     <td class="p-2 font-bold">${item.mat}</td>
                     <td class="p-2 text-xs text-slate-600">${item.desc || "-"}</td>
                     <td class="p-2 font-semibold">${item.unit || "-"}</td>
@@ -2595,7 +2638,11 @@
             }
             let html = "";
             inwardRecords.forEach((item, idx) => {
-                const binCellClass = item.bin === FLOOR_BIN_NAME ? "bg-amber-100 text-amber-900 font-mono font-bold" : "uppercase bg-amber-50 font-mono";
+                const normBin = normalizeBinCode(item.bin);
+                const isZoneFloor = Boolean(normalizeZoneFloorBin(normBin));
+                const binCellClass = normBin === FLOOR_BIN_NAME
+                    ? "bg-amber-100 text-amber-900 font-mono font-bold"
+                    : (isZoneFloor ? "bg-indigo-100 text-indigo-900 font-mono font-bold" : "uppercase bg-amber-50 font-mono");
                 const packSize = extractPackSize(item);
                 html += `<tr class="border-b hover:bg-slate-50">
                     <td class="p-2 font-mono font-semibold">${item.plant || "-"}</td>
@@ -2609,7 +2656,7 @@
                     <td class="p-2 font-semibold">${item.sku || "-"}</td>
                     <td class="p-2 font-semibold">${item.mrp ?? 0}</td>
                     <td class="p-2 font-bold text-green-600">${item.qty}</td>
-                    <td class="p-2 ${binCellClass}">${item.bin}</td>
+                    <td class="p-2 ${binCellClass}">${normBin}</td>
                     <td class="p-2 text-xs text-slate-600">${item.remarks || "-"}</td>
                     <td class="p-2">
                         <button onclick="deleteInward(${item.id || idx})" class="px-2 py-1 bg-red-100 text-red-600 rounded text-xs font-bold hover:bg-red-200">Delete</button>
@@ -2626,8 +2673,48 @@
             alert("इनवर्ड रिकॉर्ड हटा दिया गया है!");
         }
 
+        function renderZoneFloorCards() {
+            const floorGrid = document.getElementById("zone-floor-grid");
+            if (!floorGrid) return;
+
+            let totalFloorQty = 0;
+            let html = "";
+
+            WAREHOUSE_ZONES.forEach(zone => {
+                const zoneBinName = "Zone-" + zone;
+                const matched = inwardRecords.filter(item =>
+                    normalizeBinCode(item.bin) === zoneBinName && Number(item.qty) > 0
+                );
+                const zoneQty = matched.reduce((sum, item) => sum + Number(item.qty), 0);
+                totalFloorQty += zoneQty;
+
+                if (zoneQty > 0) {
+                    html += `<div class="p-2.5 bg-indigo-100 border border-indigo-300 text-indigo-950 rounded text-center text-xs font-mono shadow-sm">
+                        <div class="font-bold">${zoneBinName}</div>
+                        <div class="font-bold text-blue-900 mt-0.5">Qty: ${zoneQty}</div>
+                        <div class="text-[11px] font-semibold text-indigo-900">${matched.length} ${matched.length === 1 ? "entry" : "entries"}</div>
+                    </div>`;
+                } else {
+                    html += `<div class="p-2.5 bg-slate-50 border border-slate-200 rounded text-center text-xs font-mono">
+                        <div class="font-bold text-slate-700">${zoneBinName}</div>
+                        <div class="font-bold text-slate-500 mt-0.5">Qty: 0</div>
+                        <div class="text-[11px] text-slate-400">0 entries</div>
+                    </div>`;
+                }
+            });
+
+            floorGrid.innerHTML = html;
+
+            const summaryEl = document.getElementById("zone-floor-summary-card");
+            if (summaryEl) {
+                summaryEl.textContent = `Zone-A to Zone-T Floor Total Qty: ${totalFloorQty}`;
+            }
+        }
+
         function renderBins() {
-            const line1Matched = inwardRecords.filter(item => item.bin === FLOOR_BIN_NAME && Number(item.qty) > 0);
+            renderZoneFloorCards();
+
+            const line1Matched = inwardRecords.filter(item => normalizeBinCode(item.bin) === FLOOR_BIN_NAME && Number(item.qty) > 0);
             const line1TotalQty = line1Matched.reduce((sum, item) => sum + Number(item.qty), 0);
             const line1Card = document.getElementById("line1-summary-card");
             if (line1Card) {
@@ -2647,7 +2734,7 @@
                     const col = i < 10 ? "0" + i : String(i);
                     const binName = rack + lvl + col;
 
-                    const matched = inwardRecords.filter(item => item.bin === binName && Number(item.qty) > 0);
+                    const matched = inwardRecords.filter(item => normalizeBinCode(item.bin) === binName && Number(item.qty) > 0);
                     const hasStock = matched.length > 0;
                     const totalQty = matched.reduce((sum, item) => sum + Number(item.qty), 0);
 
@@ -2689,7 +2776,7 @@
                 return;
             }
             const summaryTags = matches.map(m =>
-                `<span class="inline-block bg-white border border-sky-300 px-2 py-0.5 rounded font-mono font-semibold mr-1 mb-1">${m.bin} (${m.qty} ${m.sku || ""})</span>`
+                `<span class="inline-block bg-white border border-sky-300 px-2 py-0.5 rounded font-mono font-semibold mr-1 mb-1">${normalizeBinCode(m.bin)} (${m.qty} ${m.sku || ""})</span>`
             ).join("");
             box.innerHTML = `<div class="mb-1"><b>"${q}"</b> यहाँ उपलब्ध है (<b>${matches.length}</b> लोकेशन):</div><div>${summaryTags}</div>`;
         }
@@ -2705,11 +2792,11 @@
             const matches = getFilteredStockForOut(q);
             renderBinMatchSummary(matches, "conv-bin-matches", q);
 
-            select.innerHTML = '<option value="">-- उपलब्ध स्टॉक (Bin / Line-1) चुनें --</option>';
+            select.innerHTML = '<option value="">-- उपलब्ध स्टॉक (Bin / Zone / Line-1) चुनें --</option>';
             matches.forEach(item => {
                 const opt = document.createElement("option");
                 opt.value = String(item.id);
-                opt.textContent = `Bin: ${item.bin} | Mat: ${item.mat} - ${item.desc || "-"} (Avail: ${item.qty} ${item.sku || ""})`;
+                opt.textContent = `Bin: ${normalizeBinCode(item.bin)} | Mat: ${item.mat} - ${item.desc || "-"} (Avail: ${item.qty} ${item.sku || ""})`;
                 select.appendChild(opt);
             });
             if (matches.length === 1) {
@@ -2726,7 +2813,7 @@
                 infoBox.textContent = "उपलब्ध स्टॉक: 0";
                 return;
             }
-            infoBox.innerHTML = `<b>Selected Bin:</b> <span class="font-mono font-bold text-blue-800">${record.bin}</span> | <b>Material:</b> ${record.mat} | <b>Available Qty:</b> <span class="text-green-700 font-bold">${record.qty} ${record.sku || ""}</span> | <b>MRP:</b> ${record.mrp ?? 0}`;
+            infoBox.innerHTML = `<b>Selected Bin:</b> <span class="font-mono font-bold text-blue-800">${normalizeBinCode(record.bin)}</span> | <b>Material:</b> ${record.mat} | <b>Available Qty:</b> <span class="text-green-700 font-bold">${record.qty} ${record.sku || ""}</span> | <b>MRP:</b> ${record.mrp ?? 0}`;
         }
 
         function autoFillConversionTarget() {
@@ -2767,10 +2854,11 @@
                 return;
             }
 
+            const normSourceBin = normalizeBinCode(sourceRecord.bin);
             sourceRecord.qty = Number(sourceRecord.qty) - consumeQty;
 
             const existingTarget = inwardRecords.find(r =>
-                r.bin === targetBin &&
+                normalizeBinCode(r.bin) === targetBin &&
                 String(r.mat).trim().toUpperCase() === targetMat.toUpperCase() &&
                 String(r.mrp || "0") === targetMrp
             );
@@ -2794,14 +2882,14 @@
                     mrp: targetMrp,
                     qty: targetQty,
                     bin: targetBin,
-                    remarks: `From ${sourceRecord.mat} (${sourceRecord.bin})`
+                    remarks: `From ${sourceRecord.mat} (${normSourceBin})`
                 });
             }
 
             conversionRecords.unshift({
                 id: Date.now(),
                 date: formatDateOnly(new Date()),
-                fromBin: sourceRecord.bin,
+                fromBin: normSourceBin,
                 fromMat: sourceRecord.mat,
                 fromDesc: sourceRecord.desc || "-",
                 fromQty: consumeQty,
@@ -2824,7 +2912,7 @@
             document.getElementById("conv-target-bin").value = "";
 
             initConversionTab();
-            alert(`सफल! ${consumeQty} ${sourceRecord.sku || ""} (${sourceRecord.mat}) ${sourceRecord.bin} से निकलकर ${targetQty} ${targetUnit} (${targetMat}) ${targetBin} में अपडेट और क्लाउड सिंक हो गया है।`);
+            alert(`सफल! ${consumeQty} ${sourceRecord.sku || ""} (${sourceRecord.mat}) ${normSourceBin} से निकलकर ${targetQty} ${targetUnit} (${targetMat}) ${targetBin} में अपडेट और क्लाउड सिंक हो गया है।`);
         }
 
         function renderConversionHistory() {
@@ -2837,10 +2925,10 @@
             conversionRecords.forEach(c => {
                 html += `<tr class="border-b hover:bg-slate-50">
                     <td class="p-2 text-xs text-slate-600 whitespace-nowrap">${formatDateOnly(c.date)}</td>
-                    <td class="p-2 font-mono font-bold text-red-700">${c.fromBin}</td>
+                    <td class="p-2 font-mono font-bold text-red-700">${normalizeBinCode(c.fromBin)}</td>
                     <td class="p-2"><b>${c.fromMat}</b><br><span class="text-xs text-slate-500">${c.fromDesc}</span></td>
                     <td class="p-2 font-bold text-red-600">-${c.fromQty} ${c.fromUnit}</td>
-                    <td class="p-2 font-mono font-bold text-emerald-700">${c.toBin}</td>
+                    <td class="p-2 font-mono font-bold text-emerald-700">${normalizeBinCode(c.toBin)}</td>
                     <td class="p-2"><b>${c.toMat}</b><br><span class="text-xs text-slate-500">${c.toDesc}</span></td>
                     <td class="p-2 font-bold text-emerald-600">+${c.toQty} ${c.toUnit}</td>
                 </tr>`;
@@ -2866,13 +2954,15 @@
 
             let html = "";
             matches.forEach(item => {
-                const binBadge = item.bin === FLOOR_BIN_NAME
+                const normBin = normalizeBinCode(item.bin);
+                const isZoneFloor = Boolean(normalizeZoneFloorBin(normBin));
+                const binBadge = normBin === FLOOR_BIN_NAME
                     ? "bg-amber-100 text-amber-900"
-                    : "bg-sky-100 text-sky-900";
+                    : (isZoneFloor ? "bg-indigo-100 text-indigo-900" : "bg-sky-100 text-sky-900");
                 html += `<div class="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-white hover:bg-sky-50/40 text-xs">
                     <div class="flex items-center gap-2">
                         <input type="checkbox" class="trf-bin-chk" data-id="${item.id}" onchange="toggleMultiBinRow(this)">
-                        <span class="font-mono font-bold px-2 py-0.5 rounded ${binBadge}">${item.bin}</span>
+                        <span class="font-mono font-bold px-2 py-0.5 rounded ${binBadge}">${normBin}</span>
                         <div>
                             <span class="font-bold text-slate-800">${item.mat}</span>
                             <span class="text-slate-500">(${item.desc || "-"})</span>
@@ -2948,23 +3038,24 @@
                     alert("चयनित स्टॉक रिकॉर्ड नहीं मिला!");
                     return;
                 }
-                if (targetBin === sourceRecord.bin) {
-                    alert(`एरर: Source Bin (${sourceRecord.bin}) और Destination Bin (${targetBin}) एक ही नहीं हो सकते!`);
+                const normSourceBin = normalizeBinCode(sourceRecord.bin);
+                if (targetBin === normSourceBin) {
+                    alert(`एरर: Source Bin (${normSourceBin}) और Destination Bin (${targetBin}) एक ही नहीं हो सकते!`);
                     return;
                 }
                 if (!outQty || outQty <= 0 || outQty > Number(sourceRecord.qty)) {
-                    alert(`एरर (Bin ${sourceRecord.bin}): Out Qty 0 से अधिक और उपलब्ध स्टॉक (${sourceRecord.qty}) से कम या बराबर होनी चाहिए!`);
+                    alert(`एरर (Bin ${normSourceBin}): Out Qty 0 से अधिक और उपलब्ध स्टॉक (${sourceRecord.qty}) से कम या बराबर होनी चाहिए!`);
                     return;
                 }
-                plan.push({ sourceRecord, outQty });
+                plan.push({ sourceRecord, normSourceBin, outQty });
             }
 
             const todayDateStr = formatDateOnly(new Date());
-            plan.forEach(({ sourceRecord, outQty }) => {
+            plan.forEach(({ sourceRecord, normSourceBin, outQty }) => {
                 sourceRecord.qty = Number(sourceRecord.qty) - outQty;
 
                 const existingTarget = inwardRecords.find(r =>
-                    r.bin === targetBin &&
+                    normalizeBinCode(r.bin) === targetBin &&
                     String(r.mat).trim().toUpperCase() === String(sourceRecord.mat).trim().toUpperCase() &&
                     String(r.mrp || "0") === String(sourceRecord.mrp || "0")
                 );
@@ -2988,14 +3079,14 @@
                         mrp: sourceRecord.mrp || "0",
                         qty: outQty,
                         bin: targetBin,
-                        remarks: `From ${sourceRecord.bin}`
+                        remarks: `From ${normSourceBin}`
                     });
                 }
 
                 transferRecords.unshift({
                     id: Date.now() + Math.random(),
                     date: todayDateStr,
-                    fromBin: sourceRecord.bin,
+                    fromBin: normSourceBin,
                     toBin: targetBin,
                     mat: sourceRecord.mat,
                     desc: sourceRecord.desc || "-",
@@ -3022,8 +3113,8 @@
             transferRecords.forEach(t => {
                 html += `<tr class="border-b hover:bg-slate-50">
                     <td class="p-2 text-xs text-slate-600 whitespace-nowrap">${formatDateOnly(t.date)}</td>
-                    <td class="p-2 font-mono font-bold text-red-700">${t.fromBin}</td>
-                    <td class="p-2 font-mono font-bold text-sky-700">${t.toBin}</td>
+                    <td class="p-2 font-mono font-bold text-red-700">${normalizeBinCode(t.fromBin)}</td>
+                    <td class="p-2 font-mono font-bold text-sky-700">${normalizeBinCode(t.toBin)}</td>
                     <td class="p-2 font-bold">${t.mat}</td>
                     <td class="p-2 text-xs text-slate-600">${t.desc}</td>
                     <td class="p-2 font-semibold">${t.unit}</td>
