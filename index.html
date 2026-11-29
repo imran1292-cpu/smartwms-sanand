@@ -172,7 +172,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <div>
                         <h3 class="font-bold text-slate-800">📥 Bulk Stock Excel Upload</h3>
-                        <p class="text-xs text-slate-500">एक साथ 2,400 Bins (AA01-TF20), Zone-A से Zone-T फ़्लोर या Line-1 में ओपनिंग/बल्क स्टॉक अपलोड करें।</p>
+                        <p class="text-xs text-slate-500">एक साथ 2,400 Bins (AA01-TF20), Zone-A से Zone-T फ़्लोर या Line-1 में ओपनिंग/बल्क स्टॉक अपलोड करें। (बिन में पहले से दूसरा मटीरियल या ABC में &gt;4 BRL होने पर Yes/No कन्फ़र्मेशन पॉपअप आएगा)</p>
                     </div>
                     <button onclick="downloadStockUploadTemplate()" class="px-3 py-1.5 bg-slate-100 text-slate-700 border rounded text-xs font-bold hover:bg-slate-200">
                         📄 Download Stock Excel Format
@@ -196,7 +196,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
                     <div>
                         <h3 class="font-bold text-slate-800">📥 Manual Stock &amp; Vehicle Inward</h3>
-                        <p class="text-xs text-slate-500">Allowed Location: 2,400 Bins (AA01–TF20), Line-1, या Zone-A से Zone-T (उदा. Zone-A). अमान्य नाम सिस्टम में पोस्ट नहीं होगा।</p>
+                        <p class="text-xs text-slate-500">Allowed Location: 2,400 Bins (AA01–TF20), Line-1, या Zone-A से Zone-T | बिन में पहले से दूसरा मटीरियल/यूनिट या ABC में &gt;4 BRL होने पर Yes/No चेतावनी पॉपअप आएगा।</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button data-clear-btn="true" onclick="clearBulkStockData()" class="hidden px-3 py-2 bg-red-100 text-red-700 border border-red-300 rounded text-xs font-bold hover:bg-red-200">
@@ -454,7 +454,7 @@
 
             <div class="flex flex-wrap justify-between items-center gap-2">
                 <div>
-                    <h3 class="font-bold text-slate-700">Zone-A to Zone-T • 2,400 Bin Layout (Warehouse Bin Viewer)</h3>
+                    <h3 class="font-bold text-slate-700">Zone-A to Zone-T • 2,400 Bin Layout</h3>
                     <p id="zone-active-badge" class="text-xs text-slate-500">Showing Zone-A (120 Bins: AA01 - AF20)</p>
                 </div>
                 <select id="select-rack" class="p-2 border rounded bg-white text-sm font-semibold" onchange="renderBins()">
@@ -967,7 +967,6 @@
             return Boolean(user.permissions && user.permissions[permKey]);
         }
 
-        // केवल Admin या Admin द्वारा अनुमत यूज़र्स को ही Clear / Delete बटन दिखेंगे
         function canUserSeeClearButtons() {
             const user = getCurrentUser();
             if (!user) return false;
@@ -1653,7 +1652,6 @@
             return null;
         }
 
-        // केवल 2,400 मैप्ड Bins (AA01-TF20), Line-1, या Zone-A से Zone-T ही वैध लोकेशन माने जाएंगे
         function validateMappedLocation(rawBin) {
             const trimmed = String(rawBin || "").trim();
             if (!trimmed) {
@@ -1680,6 +1678,83 @@
                 normalized: "",
                 reason: `अमान्य Bin/Zone/Floor "${trimmed}"! सिस्टम केवल मैप्ड 2,400 Bins (AA01–TF20), Line-1 या Zone-A से Zone-T को ही अनुमति देता है (जैसे Zone-A, AA01, Line-1)।`
             };
+        }
+
+        function isABCLevelBin(normBin) {
+            const match = String(normBin || "").trim().toUpperCase().match(/^[A-T]([ABC])(0[1-9]|1[0-9]|20)$/);
+            return Boolean(match);
+        }
+
+        function normalizeUnitCode(unitStr) {
+            return String(unitStr || "").trim().toUpperCase();
+        }
+
+        // जब बिन में पहले से कोई मटीरियल हो या नया मटीरियल/यूनिट डाला जा रहा हो या ABC में >4 BRL हो,
+        // तो हार्ड-ब्लॉक करने के बजाय चेतावनी (Warning) मैसेज तैयार करता है ताकि यूज़र Yes / No में फैसला ले सके।
+        function inspectBinStorageWarnings(normBin, addMatCode, addUnit, addQty, extraRecords = []) {
+            const warnings = [];
+            const matCode = String(addMatCode || "").trim().toUpperCase();
+            const unit = normalizeUnitCode(addUnit);
+            const qty = Number(addQty || 0);
+            if (qty <= 0) return warnings;
+
+            const existingInBin = [...inwardRecords, ...extraRecords].filter(r =>
+                normalizeBinCode(r.bin) === normBin && Number(r.qty) > 0
+            );
+
+            if (existingInBin.length > 0) {
+                const existingSummary = existingInBin
+                    .map(r => `${String(r.mat || "").trim()} (${r.qty} ${normalizeUnitCode(r.sku || r.unit || "")})`)
+                    .join(", ");
+
+                const otherMaterials = existingInBin.filter(r =>
+                    String(r.mat || "").trim().toUpperCase() !== matCode
+                );
+
+                if (otherMaterials.length > 0) {
+                    warnings.push(`Bin "${normBin}" में पहले से दूसरा मटीरियल मौजूद है: [${existingSummary}]। आप इसमें नया मटीरियल "${matCode}" (${qty} ${unit}) जोड़ रहे हैं।`);
+                } else {
+                    warnings.push(`Bin "${normBin}" में पहले से स्टॉक मौजूद है: [${existingSummary}]। आप इसमें ${qty} ${unit} और जोड़ रहे हैं।`);
+                }
+            }
+
+            if (isABCLevelBin(normBin)) {
+                const existingUnits = new Set(
+                    existingInBin
+                        .map(r => normalizeUnitCode(r.sku || r.unit || ""))
+                        .filter(u => u && u !== "-")
+                );
+                if (unit && unit !== "-") {
+                    existingUnits.add(unit);
+                }
+
+                if (existingUnits.size > 1) {
+                    warnings.push(`ABC Level Bin "${normBin}" में अलग-अलग Unit (${Array.from(existingUnits).join(", ")}) एक साथ आ रही हैं।`);
+                }
+
+                if (unit === "BRL") {
+                    const currentBrlQty = existingInBin
+                        .filter(r => normalizeUnitCode(r.sku || r.unit || "") === "BRL")
+                        .reduce((sum, r) => sum + Number(r.qty || 0), 0);
+
+                    if (currentBrlQty + qty > 4) {
+                        warnings.push(`ABC Level Bin "${normBin}" की मानक सीमा 4 BRL है, लेकिन कुल ${currentBrlQty + qty} BRL (पहले से ${currentBrlQty} + नए ${qty}) हो रहे हैं।`);
+                    }
+                }
+            }
+
+            return warnings;
+        }
+
+        function confirmBinStorageWarnings(contextLabel, normBin, matCode, addUnit, addQty, extraRecords = []) {
+            const warnings = inspectBinStorageWarnings(normBin, matCode, addUnit, addQty, extraRecords);
+            if (warnings.length === 0) return true;
+
+            const msg = `⚠️ चेतावनी (${contextLabel} - Bin: ${normBin}, Material: ${matCode}, Qty: ${addQty} ${normalizeUnitCode(addUnit)}):\n\n` +
+                warnings.map((w, idx) => `${idx + 1}. ${w}`).join("\n") +
+                `\n\nक्या आप इसे ALLOW करके सेव करना चाहते हैं?\n• OK (Yes) दबाएँ = सेव करें\n• Cancel (No) दबाएँ = रोकें और अपनी एंट्री सही करें`;
+
+            return confirm(msg);
         }
 
         function normalizeBinCode(rawBin) {
@@ -1827,7 +1902,7 @@
             const wb = XLSX.utils.book_new();
             const wsData = [
                 ["Material Code", "Description", "Pack Size", "Unit", "MRP", "Qty.", "Bin/Line-1/Zone", "Remarks"],
-                ["7688213", "Lubricant Oil Bucket", "20 Ltr", "BUCKET", "2500", "50", "AA01", "Opening Stock"],
+                ["3617401", "SERVOMESH SP 220 - 210L BRL", "210", "BRL", "0", "4", "AA01", "Opening Stock"],
                 ["7436401", "Industrial Grease Drum", "210 Ltr", "DRUM", "500", "120", "Line-1", "Floor Stock"],
                 ["7688213", "MGO 5W-30-4x3.5L HDPE", "14", "CAR", "2100", "50", "Zone-A", "Zone Floor Stock"]
             ];
@@ -1955,8 +2030,11 @@
                     const sheetData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
 
                     let count = 0;
-                    const invalidRows = [];
-                    sheetData.forEach((row, idx) => {
+                    const batchAccepted = [];
+                    const rejectedRows = [];
+
+                    for (let idx = 0; idx < sheetData.length; idx++) {
+                        const row = sheetData[idx];
                         const rawBin = row["Bin/Line-1/Zone"] || row["Storage Bin"] || row["Bin no / Line-1"] || row["Bin"] || row.StorageBin || row.Bin || "";
                         const mat = String(row["Material Code"] || row.MaterialCode || row.Mat || "").trim();
                         const desc = String(row["Description"] || row.Desc || row.MaterialDescription || "-").trim();
@@ -1971,12 +2049,18 @@
                         if (mat && qty > 0) {
                             const locCheck = validateMappedLocation(rawBin);
                             if (!locCheck.valid) {
-                                invalidRows.push(`Row ${idx + 2} (Mat: ${mat}, Loc: "${rawBin}")`);
-                                return;
+                                rejectedRows.push(`Row ${idx + 2} (Mat: ${mat}): ${locCheck.reason}`);
+                                continue;
                             }
                             const bin = locCheck.normalized;
+                            const allowRow = confirmBinStorageWarnings(`Excel Row ${idx + 2}`, bin, mat, unit, qty, batchAccepted);
+                            if (!allowRow) {
+                                rejectedRows.push(`Row ${idx + 2} (Mat: ${mat}, Bin: ${bin}): यूज़र ने No/Cancel चुना (सेव नहीं किया गया)।`);
+                                continue;
+                            }
+
                             const resolvedPack = extractPackSize({ mat, desc, packSize });
-                            inwardRecords.push({
+                            const newRec = {
                                 id: Date.now() + Math.random(),
                                 plant: "3240",
                                 plantName: "Sanand",
@@ -1993,18 +2077,20 @@
                                 qty,
                                 bin,
                                 remarks
-                            });
+                            };
+                            inwardRecords.push(newRec);
+                            batchAccepted.push(newRec);
                             count++;
                         }
-                    });
+                    }
 
                     if (count > 0) {
                         syncStateToCloud();
                         renderInwardTable();
                     }
 
-                    if (invalidRows.length > 0) {
-                        alert(`⚠️ ${count} वैध रिकॉर्ड अपलोड हुए, लेकिन अमान्य Bin/Zone/Floor के कारण ये पंक्तियाँ अस्वीकार कर दी गईं:\n${invalidRows.join("\n")}\n\nकेवल 2,400 Bins (AA01-TF20), Line-1 या Zone-A से Zone-T ही मान्य हैं।`);
+                    if (rejectedRows.length > 0) {
+                        alert(`⚠️ ${count} रिकॉर्ड सेव हुए, और ये पंक्तियाँ सेव नहीं की गईं:\n\n${rejectedRows.join("\n")}`);
                     } else {
                         alert(`सफलतापूर्वक ${count} स्टॉक रिकॉर्ड्स अपलोड और क्लाउड सिंक हो गए हैं!`);
                     }
@@ -2655,6 +2741,13 @@
                         alert(`❌ Row ${i + 1} (Material: ${mat}): ${locCheck.reason}`);
                         return;
                     }
+
+                    const approved = confirmBinStorageWarnings(`Manual Inward Row ${i + 1}`, locCheck.normalized, mat, sku, qty, stagedItems);
+                    if (!approved) {
+                        alert(`सेव रोक दिया गया (Row ${i + 1})। कृपया अपनी एंट्री चेक करके सही करें।`);
+                        return;
+                    }
+
                     stagedItems.push({
                         id: Date.now() + Math.random(),
                         plant: plantCode,
@@ -2812,9 +2905,11 @@
                     const totalQty = matched.reduce((sum, item) => sum + Number(item.qty), 0);
 
                     if (hasStock) {
+                        const unitList = [...new Set(matched.map(m => normalizeUnitCode(m.sku || m.unit || "")).filter(Boolean))];
+                        const unitTag = unitList.length > 0 ? unitList.join("/") : "";
                         html += `<div class="p-2 bg-blue-100 border border-blue-300 text-blue-900 rounded text-center text-xs font-mono shadow-sm">
                             <span class="font-bold">${binName}</span><br>
-                            <span class="font-semibold">Qty: ${totalQty}</span>
+                            <span class="font-semibold">Qty: ${totalQty} ${unitTag}</span>
                         </div>`;
                     } else {
                         html += `<div class="p-2 bg-emerald-50 border border-emerald-200 rounded text-center text-xs font-mono">
@@ -2932,7 +3027,15 @@
 
             const targetBin = locCheck.normalized;
             const normSourceBin = normalizeBinCode(sourceRecord.bin);
-            sourceRecord.qty = Number(sourceRecord.qty) - consumeQty;
+
+            const prevSourceQty = Number(sourceRecord.qty);
+            sourceRecord.qty = prevSourceQty - consumeQty;
+            const approved = confirmBinStorageWarnings("Repack / Convert Target", targetBin, targetMat, targetUnit, targetQty);
+            if (!approved) {
+                sourceRecord.qty = prevSourceQty;
+                alert("कन्वर्ज़न सेव नहीं किया गया। कृपया अपनी एंट्री चेक करके सही करें।");
+                return;
+            }
 
             const existingTarget = inwardRecords.find(r =>
                 normalizeBinCode(r.bin) === targetBin &&
@@ -3127,6 +3230,44 @@
                     return;
                 }
                 plan.push({ sourceRecord, normSourceBin, outQty });
+            }
+
+            const tempDeductMap = new Map();
+            const tempAddedList = [];
+            for (const { sourceRecord, normSourceBin, outQty } of plan) {
+                const unit = sourceRecord.sku || sourceRecord.unit || "-";
+                const simulatedExisting = inwardRecords.map(r => {
+                    const prevDeducted = tempDeductMap.get(r.id) || 0;
+                    return {
+                        ...r,
+                        qty: Math.max(0, Number(r.qty || 0) - prevDeducted)
+                    };
+                });
+
+                const existingInwardRecords = inwardRecords;
+                inwardRecords = simulatedExisting;
+                const approved = confirmBinStorageWarnings(
+                    `Transfer from ${normSourceBin}`,
+                    targetBin,
+                    sourceRecord.mat,
+                    unit,
+                    outQty,
+                    tempAddedList
+                );
+                inwardRecords = existingInwardRecords;
+
+                if (!approved) {
+                    alert("ट्रांसफर सेव नहीं किया गया। कृपया अपनी एंट्री चेक करके सही करें।");
+                    return;
+                }
+
+                tempDeductMap.set(sourceRecord.id, (tempDeductMap.get(sourceRecord.id) || 0) + outQty);
+                tempAddedList.push({
+                    bin: targetBin,
+                    mat: sourceRecord.mat,
+                    sku: unit,
+                    qty: outQty
+                });
             }
 
             const todayDateStr = formatDateOnly(new Date());
