@@ -115,7 +115,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <div>
                         <h4 class="font-bold text-indigo-950 text-sm">🛡️ Admin: Clear / Delete बटन अनुमति प्रबंधन (User-wise Control)</h4>
-                        <p class="text-xs text-indigo-800">सामान्य यूज़र को Clear या Delete बटन नहीं दिखेंगे। जिस यूज़र ID / Email को अनुमति देंगे, केवल उसी को Clear/Delete बटन दिखेंगे।</p>
+                        <p class="text-xs text-indigo-800">अथॉरिटी केवल Admin के पास है। जिस यूज़र ID / Email को अनुमति देंगे, केवल उसी को SAP Data Clear / Delete बटन दिखेंगे।</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <input type="text" id="quick-clear-user-input" placeholder="User ID / Email (e.g. user1@sanand.com)" class="p-1.5 border border-indigo-300 rounded text-xs bg-white w-56">
@@ -286,11 +286,28 @@
 
         <!-- Tab 3: SAP & Pick Slip -->
         <div id="tab-dispatch" class="space-y-6 hidden">
+            <!-- Admin SAP Clear Authority Panel (Only visible to Admin) -->
+            <div id="admin-sap-clear-panel" class="hidden bg-purple-50 border border-purple-200 rounded-lg p-3.5 space-y-2 shadow-sm">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h4 class="font-bold text-purple-950 text-xs sm:text-sm">🛡️ Admin Authority: SAP Data Clear / Invoice Delete Permission</h4>
+                        <p class="text-[11px] text-purple-900">केवल Admin के पास SAP डेटा क्लियर/डिलीट करने की अथॉरिटी है। जिस यूज़र को यहाँ Allow करेंगे, उसी को SAP Clear / Delete बटन दिखेगा।</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="quick-sap-clear-user-input" placeholder="User ID / Email" class="p-1.5 border border-purple-300 rounded text-xs bg-white w-52">
+                        <button type="button" onclick="grantSapClearPermissionFromInput()" class="px-3 py-1.5 bg-purple-700 text-white rounded text-xs font-bold hover:bg-purple-800">
+                            + Allow SAP Clear
+                        </button>
+                    </div>
+                </div>
+                <div id="allowed-sap-clear-users-chips" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+            </div>
+
             <div class="bg-white border rounded-lg p-4 space-y-3 shadow-sm">
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <div>
                         <h3 class="font-bold text-slate-800">📄 SAP Sales / Open Order Report Upload</h3>
-                        <p class="text-xs text-slate-500">SAP सेल्स रिपोर्ट अपलोड करके कस्टमर और इनवॉइस के अनुसार Pick Slip बनाएं।</p>
+                        <p class="text-xs text-slate-500">SAP सेल्स रिपोर्ट अपलोड करके कस्टमर और इनवॉइस के अनुसार Pick Slip बनाएं, या गलती से आए इनवॉइस को डिलीट करें।</p>
                     </div>
                     <button onclick="downloadSAPTemplate()" class="px-3 py-1.5 bg-slate-100 text-slate-700 border rounded text-xs font-bold hover:bg-slate-200">
                         📄 Download SAP Format
@@ -300,6 +317,9 @@
                     <input type="file" id="upload-sap" accept=".xlsx,.xls,.csv" class="text-xs text-slate-600">
                     <button onclick="handleSAPUpload()" class="px-4 py-2 bg-purple-600 text-white rounded text-xs font-bold hover:bg-purple-700">
                         ⬆️ Upload SAP Report
+                    </button>
+                    <button data-sap-clear-btn="true" onclick="clearAllSapData()" class="hidden px-4 py-2 bg-red-100 text-red-700 border border-red-300 rounded text-xs font-bold hover:bg-red-200">
+                        🗑️ Clear All SAP Data
                     </button>
                 </div>
             </div>
@@ -313,7 +333,7 @@
                     </select>
                 </div>
                 <div id="invoice-container" class="space-y-2 text-sm text-slate-600 border-t pt-3">
-                    <p class="text-slate-400">कस्टमर चुनने पर पेंडिंग इनवॉइस और मल्टी-बिन / Zone Floor / Line-1 सिलेक्शन विकल्प यहाँ दिखाई देंगे।</p>
+                    <p class="text-slate-400">कस्टमर चुनने पर पेंडिंग इनवॉइस, डिलीट विकल्प और मल्टी-बिन / Zone Floor / Line-1 सिलेक्शन विकल्प यहाँ दिखाई देंगे।</p>
                 </div>
             </div>
         </div>
@@ -692,7 +712,7 @@
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-canTransfer" class="mgr-perm"> Bin-to-Bin Transfer</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-canReverse" class="mgr-perm"> Admin Pick Slip Reversal</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-canBackup" class="mgr-perm"> Backup / Restore</label>
-                        <label class="flex items-center gap-2 text-red-700 font-semibold"><input type="checkbox" id="perm-canClearData" class="mgr-perm"> 🗑️ Show Clear / Delete Buttons</label>
+                        <label class="flex items-center gap-2 text-red-700 font-semibold"><input type="checkbox" id="perm-canClearData" class="mgr-perm"> 🗑️ Show SAP Clear / Delete Buttons</label>
                     </div>
                 </div>
 
@@ -768,7 +788,7 @@
             canTransfer: "Transfer",
             canReverse: "Reversal",
             canBackup: "Backup/Restore",
-            canClearData: "Clear / Delete"
+            canClearData: "SAP Clear / Delete"
         };
 
         let inwardRecords = JSON.parse(localStorage.getItem("wms_inwards_v34") || "[]");
@@ -967,56 +987,67 @@
             return Boolean(user.permissions && user.permissions[permKey]);
         }
 
+        function isCurrentUserAdmin() {
+            const user = getCurrentUser();
+            return Boolean(user && String(user.role).toLowerCase() === "admin");
+        }
+
         function canUserSeeClearButtons() {
             const user = getCurrentUser();
             if (!user) return false;
-            if (user.role === "admin") return true;
-            return Boolean(user.permissions && user.permissions.canClearData);
+            if (isCurrentUserAdmin()) return true;
+            return Boolean(user.permissions && user.permissions.canClearData === true);
         }
 
         function applyClearButtonVisibility() {
             const allowed = canUserSeeClearButtons();
-            document.querySelectorAll('[data-clear-btn="true"]').forEach(btn => {
+            document.querySelectorAll('[data-clear-btn="true"], [data-sap-clear-btn="true"]').forEach(btn => {
                 btn.classList.toggle("hidden", !allowed);
             });
             document.querySelectorAll('[data-delete-col="true"]').forEach(col => {
                 col.classList.toggle("hidden", !allowed);
             });
 
-            const user = getCurrentUser();
-            const isAdmin = Boolean(user && user.role === "admin");
+            const isAdmin = isCurrentUserAdmin();
             const adminPanel = document.getElementById("admin-clear-perm-panel");
             if (adminPanel) {
                 adminPanel.classList.toggle("hidden", !isAdmin);
-                if (isAdmin) {
-                    renderAllowedClearUsersChips();
-                }
+            }
+            const sapAdminPanel = document.getElementById("admin-sap-clear-panel");
+            if (sapAdminPanel) {
+                sapAdminPanel.classList.toggle("hidden", !isAdmin);
+            }
+            if (isAdmin) {
+                renderAllowedClearUsersChips();
             }
         }
 
         function renderAllowedClearUsersChips() {
-            const container = document.getElementById("allowed-clear-users-chips");
-            if (!container) return;
+            const containers = [
+                document.getElementById("allowed-clear-users-chips"),
+                document.getElementById("allowed-sap-clear-users-chips")
+            ].filter(Boolean);
+            if (containers.length === 0) return;
+
             const permittedUsers = usersData.filter(u =>
-                u.role === "admin" || Boolean(u.permissions && u.permissions.canClearData)
+                String(u.role).toLowerCase() === "admin" || Boolean(u.permissions && u.permissions.canClearData === true)
             );
-            if (permittedUsers.length === 0) {
-                container.innerHTML = `<span class="text-slate-500">अभी केवल Admin के पास Clear / Delete बटन की अनुमति है।</span>`;
-                return;
-            }
-            container.innerHTML = `<span class="font-semibold text-indigo-950">Allowed Users:</span>` + permittedUsers.map(u => {
-                const isDefaultAdmin = u.role === "admin" && String(u.id).toLowerCase() === "admin";
-                const revokeBtn = isDefaultAdmin
-                    ? `<span class="text-[10px] text-indigo-700 font-semibold">(Admin)</span>`
-                    : `<button type="button" onclick="setUserClearPermission('${u.id}', false)" class="ml-1 text-red-600 font-bold hover:text-red-800" title="Remove permission">✕</button>`;
-                return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-indigo-300 text-indigo-950 font-mono font-semibold">${u.id}${revokeBtn}</span>`;
-            }).join("");
+            const contentHTML = permittedUsers.length === 0
+                ? `<span class="text-slate-500">अभी केवल Admin के पास SAP Clear / Delete की अथॉरिटी है।</span>`
+                : `<span class="font-semibold text-indigo-950">Allowed Users:</span>` + permittedUsers.map(u => {
+                    const isDefaultAdmin = String(u.role).toLowerCase() === "admin" && String(u.id).toLowerCase() === "admin";
+                    const revokeBtn = isDefaultAdmin
+                        ? `<span class="text-[10px] text-indigo-700 font-semibold">(Admin)</span>`
+                        : `<button type="button" onclick="setUserClearPermission('${u.id}', false)" class="ml-1 text-red-600 font-bold hover:text-red-800" title="Remove SAP Clear permission">✕</button>`;
+                    return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-indigo-300 text-indigo-950 font-mono font-semibold">${u.id}${revokeBtn}</span>`;
+                }).join("");
+
+            containers.forEach(c => { c.innerHTML = contentHTML; });
         }
 
         function setUserClearPermission(targetUserId, allow) {
-            const currentUser = getCurrentUser();
-            if (!currentUser || currentUser.role !== "admin") {
-                alert("❌ केवल Admin ही Clear / Delete बटन की अनुमति बदल सकता है।");
+            if (!isCurrentUserAdmin()) {
+                alert("❌ अथॉरिटी केवल Admin के पास है! केवल Admin ही SAP Clear / Delete की अनुमति दे या हटा सकता है।");
                 return;
             }
             const cleanId = String(targetUserId || "").trim().toLowerCase();
@@ -1042,16 +1073,40 @@
             syncStateToCloud();
             applyClearButtonVisibility();
             renderInwardTable();
+            if (activeTabName === "dispatch") {
+                const selCust = document.getElementById("select-customer")?.value;
+                if (selCust) loadCustomerInvoices();
+            }
             if (!document.getElementById("user-modal").classList.contains("hidden")) {
                 renderUsersList();
             }
             alert(allow
-                ? `✅ "${cleanId}" को Clear / Delete बटन देखने की अनुमति दे दी गई है।`
-                : `✅ "${cleanId}" से Clear / Delete बटन की अनुमति हटा दी गई है।`);
+                ? `✅ Admin द्वारा "${cleanId}" को SAP Data Clear / Delete बटन देखने की अनुमति दे दी गई है।`
+                : `✅ Admin द्वारा "${cleanId}" से SAP Data Clear / Delete बटन की अनुमति हटा दी गई है।`);
         }
 
         function grantClearPermissionFromInput() {
+            if (!isCurrentUserAdmin()) {
+                alert("❌ अथॉरिटी केवल Admin के पास है।");
+                return;
+            }
             const input = document.getElementById("quick-clear-user-input");
+            if (!input) return;
+            const val = String(input.value || "").trim().toLowerCase();
+            if (!val) {
+                alert("कृपया User ID या Email डालें।");
+                return;
+            }
+            input.value = "";
+            setUserClearPermission(val, true);
+        }
+
+        function grantSapClearPermissionFromInput() {
+            if (!isCurrentUserAdmin()) {
+                alert("❌ अथॉरिटी केवल Admin के पास है।");
+                return;
+            }
+            const input = document.getElementById("quick-sap-clear-user-input");
             if (!input) return;
             const val = String(input.value || "").trim().toLowerCase();
             if (!val) {
@@ -1195,8 +1250,7 @@
         }
 
         function openUserModal() {
-            const user = getCurrentUser();
-            if (!user || user.role !== "admin") {
+            if (!isCurrentUserAdmin()) {
                 alert("❌ केवल Admin ही Users & Permissions मैनेज कर सकता है।");
                 return;
             }
@@ -1233,8 +1287,10 @@
 
         function saveUserFromAdmin(e) {
             e.preventDefault();
-            const currentUser = getCurrentUser();
-            if (!currentUser || currentUser.role !== "admin") return;
+            if (!isCurrentUserAdmin()) {
+                alert("❌ अथॉरिटी केवल Admin के पास है।");
+                return;
+            }
 
             const uid = String(document.getElementById("mgr-user-id").value || "").trim().toLowerCase();
             const uname = String(document.getElementById("mgr-user-name").value || "").trim();
@@ -1272,6 +1328,7 @@
         }
 
         function editUserRow(uid) {
+            if (!isCurrentUserAdmin()) return;
             const target = usersData.find(u => String(u.id).toLowerCase() === String(uid).toLowerCase());
             if (!target) return;
             document.getElementById("mgr-user-id").value = target.id;
@@ -1288,6 +1345,7 @@
         }
 
         function deleteUserRow(uid) {
+            if (!isCurrentUserAdmin()) return;
             if (String(uid).toLowerCase() === "admin") {
                 alert("Default Admin अकाउंट डिलीट नहीं किया जा सकता।");
                 return;
@@ -1510,8 +1568,7 @@
         }
 
         function changeAdminPin() {
-            const currentUser = getCurrentUser();
-            if (!currentUser || currentUser.role !== "admin") {
+            if (!isCurrentUserAdmin()) {
                 alert("❌ केवल Admin ही Admin PIN बदल सकता है।");
                 return;
             }
@@ -1693,8 +1750,6 @@
             return String(unitStr || "").trim().toUpperCase();
         }
 
-        // 1. सख्त नियम (Hard Block): किसी भी रैक बिन (AA01-TF20) में कुल 4 BRL से ज़्यादा कभी सेव नहीं होगा।
-        // 2. चेतावनी पॉपअप (Yes / No): बिन में पहले से दूसरा मटीरियल या अलग Unit जोड़ने पर यूज़र से Yes / No पूछेगा।
         function validateAndConfirmBinPlacement(contextLabel, normBin, addMatCode, addUnit, addQty, extraRecords = []) {
             const matCode = String(addMatCode || "").trim().toUpperCase();
             const unit = normalizeUnitCode(addUnit);
@@ -1705,7 +1760,6 @@
                 normalizeBinCode(r.bin) === normBin && Number(r.qty) > 0
             );
 
-            // HARD BLOCK: किसी भी रैक बिन (AA01–TF20) में अधिकतम 4 BRL ही स्टोर होंगे
             if (isRackBin(normBin) && unit === "BRL") {
                 const currentBrlQty = existingInBin
                     .filter(r => normalizeUnitCode(r.sku || r.unit || "") === "BRL")
@@ -1718,7 +1772,6 @@
                 }
             }
 
-            // WARNING POPUP (Yes / No): जब बिन में पहले से स्टॉक/दूसरा मटीरियल हो
             const warnings = [];
             if (existingInBin.length > 0) {
                 const existingSummary = existingInBin
@@ -1929,7 +1982,7 @@
 
         function clearMasterData(type) {
             if (!canUserSeeClearButtons()) {
-                alert("❌ आपको Master Data क्लियर करने की अनुमति नहीं है।");
+                alert("❌ अथॉरिटी केवल Admin या अनुमत यूज़र के पास है।");
                 return;
             }
             if (type === "material") {
@@ -1947,7 +2000,7 @@
 
         function clearBulkStockData() {
             if (!canUserSeeClearButtons()) {
-                alert("❌ आपको Inward / Bulk Stock क्लियर करने की अनुमति नहीं है।");
+                alert("❌ अथॉरिटी केवल Admin या अनुमत यूज़र के पास है।");
                 return;
             }
             if (!confirm("⚠️ क्या आप पूरा Inward / Bulk Stock डेटा हटाना चाहते हैं? इससे Stock Report और Bin/Zone/Line-1 स्टॉक भी खाली हो जाएगा।")) return;
@@ -1957,6 +2010,77 @@
             if (activeTabName === "stock") renderStockReport();
             if (activeTabName === "racks") renderBins();
             alert("✅ पूरा Inward / Bulk Stock डेटा साफ और क्लाउड सिंक हो गया है!");
+        }
+
+        function clearAllSapData() {
+            if (!canUserSeeClearButtons()) {
+                alert("❌ अथॉरिटी केवल Admin के पास है। केवल Admin या Admin द्वारा अनुमत यूज़र ही SAP डेटा क्लियर कर सकता है।");
+                return;
+            }
+            if (sapSalesData.length === 0) {
+                alert("हटाने के लिए कोई SAP डेटा उपलब्ध नहीं है।");
+                return;
+            }
+            if (!confirm("⚠️ क्या आप पूरा अपलोड किया गया SAP डेटा हटाना चाहते हैं?")) return;
+            sapSalesData = [];
+            const fileInp = document.getElementById("upload-sap");
+            if (fileInp) fileInp.value = "";
+            syncStateToCloud();
+            populateCustomerDropdown();
+            document.getElementById("invoice-container").innerHTML = '<p class="text-slate-400">पूरा SAP डेटा साफ कर दिया गया है। नई SAP रिपोर्ट अपलोड करें।</p>';
+            alert("✅ पूरा SAP डेटा साफ और क्लाउड सिंक हो गया है!");
+        }
+
+        function deleteSapInvoice(invoiceNo, customerName = "") {
+            if (!canUserSeeClearButtons()) {
+                alert("❌ अथॉरिटी केवल Admin के पास है। केवल Admin या Admin द्वारा अनुमत यूज़र ही SAP Invoice डिलीट कर सकता है।");
+                return;
+            }
+            const cleanInv = String(invoiceNo || "").trim();
+            const cleanCust = String(customerName || "").trim();
+            if (!cleanInv) return;
+
+            const matchingRows = sapSalesData.filter(item =>
+                String(item.InvoiceNo || item.Invoice || "").trim() === cleanInv &&
+                (!cleanCust || String(item.CustomerName || item.Customer || "").trim() === cleanCust)
+            );
+
+            if (matchingRows.length === 0) {
+                alert(`इनवॉइस "${cleanInv}" नहीं मिला।`);
+                return;
+            }
+
+            if (!confirm(`⚠️ क्या आप इनवॉइस "${cleanInv}"${cleanCust ? ` (Customer: ${cleanCust})` : ""} की सभी ${matchingRows.length} एंट्री डिलीट करना चाहते हैं?`)) {
+                return;
+            }
+
+            sapSalesData = sapSalesData.filter(item =>
+                !(String(item.InvoiceNo || item.Invoice || "").trim() === cleanInv &&
+                  (!cleanCust || String(item.CustomerName || item.Customer || "").trim() === cleanCust))
+            );
+
+            syncStateToCloud();
+
+            const select = document.getElementById("select-customer");
+            const prevCust = select ? select.value : "";
+            populateCustomerDropdown();
+
+            const remainingForPrevCust = prevCust
+                ? sapSalesData.some(item =>
+                    String(item.CustomerName || item.Customer || "").trim() === prevCust &&
+                    Number(item.remainingQty) > 0
+                  )
+                : false;
+
+            if (prevCust && remainingForPrevCust) {
+                select.value = prevCust;
+                loadCustomerInvoices();
+            } else {
+                document.getElementById("invoice-container").innerHTML =
+                    `<p class="text-emerald-700 font-semibold">✅ इनवॉइस "${cleanInv}" डिलीट कर दिया गया है।</p>`;
+            }
+
+            alert(`✅ इनवॉइस "${cleanInv}" सफलतापूर्वक डिलीट और क्लाउड सिंक हो गया है!`);
         }
 
         function handleMasterUpload(type) {
@@ -2177,6 +2301,7 @@
         function loadCustomerInvoices() {
             const selectedCust = document.getElementById("select-customer").value;
             const container = document.getElementById("invoice-container");
+            const canDeleteInv = canUserSeeClearButtons();
             if (!selectedCust) {
                 container.innerHTML = '<p class="text-slate-400">कृपया कस्टमर चुनें।</p>';
                 return;
@@ -2192,6 +2317,8 @@
                 return;
             }
 
+            const escapedCustAttr = encodeURIComponent(selectedCust);
+
             let html = `<table class="w-full text-left border-collapse mt-2">
                 <thead>
                     <tr class="bg-slate-100 text-xs text-slate-600 border-b">
@@ -2205,6 +2332,7 @@
                         <th class="p-2">MRP</th>
                         <th class="p-2">Pending Qty</th>
                         <th class="p-2">Multi-Bin / Zone Floor / Line-1 Stock &amp; Picking Breakdown</th>
+                        ${canDeleteInv ? '<th class="p-2" data-delete-col="true">Delete Invoice</th>' : ''}
                     </tr>
                 </thead>
                 <tbody class="text-sm">`;
@@ -2217,6 +2345,7 @@
                 const packSize = extractPackSize(inv);
                 const mrp = inv.MRP ?? 0;
                 const pendingQty = Number(inv.remainingQty);
+                const invNoClean = String(inv.InvoiceNo || inv.Invoice || "INV-" + idx).trim();
 
                 const availableBins = inwardRecords.filter(r => String(r.mat).trim().toUpperCase() === matCode.toUpperCase() && Number(r.qty) > 0);
 
@@ -2241,9 +2370,17 @@
                 binListHTML += `<div class="text-xs font-semibold text-purple-700 mt-1">Total Picking Now: <span id="total-picked-${idx}">0</span> / Pending: ${pendingQty} ${unit !== "-" ? unit : ""}</div>`;
                 binListHTML += `</div>`;
 
+                const delInvCell = canDeleteInv
+                    ? `<td class="p-2 pt-3 whitespace-nowrap" data-delete-col="true">
+                        <button type="button" onclick="deleteSapInvoice('${invNoClean.replace(/'/g, "\\'")}', decodeURIComponent('${escapedCustAttr}'))" class="px-2.5 py-1 bg-red-100 text-red-700 rounded text-xs font-bold hover:bg-red-200">
+                            🗑️ Delete
+                        </button>
+                       </td>`
+                    : "";
+
                 html += `<tr class="border-b hover:bg-slate-50 align-top">
-                    <td class="p-2 pt-3"><input type="checkbox" class="inv-checkbox" data-idx="${idx}" value="${inv.InvoiceNo || inv.Invoice || "INV-" + idx}" data-unique-id="${inv.uniqueId}"></td>
-                    <td class="p-2 pt-3 font-semibold">${inv.InvoiceNo || inv.Invoice || "INV-" + idx}</td>
+                    <td class="p-2 pt-3"><input type="checkbox" class="inv-checkbox" data-idx="${idx}" value="${invNoClean}" data-unique-id="${inv.uniqueId}"></td>
+                    <td class="p-2 pt-3 font-semibold">${invNoClean}</td>
                     <td class="p-2 pt-3 font-bold">${matCode}</td>
                     <td class="p-2 pt-3 text-xs text-slate-600">${matDesc}</td>
                     <td class="p-2 pt-3 text-slate-500">${origQty}</td>
@@ -2252,6 +2389,7 @@
                     <td class="p-2 pt-3 font-semibold">${mrp}</td>
                     <td class="p-2 pt-3 font-bold text-amber-600" id="pending-qty-${idx}">${pendingQty}</td>
                     <td class="p-2 pt-2 space-y-1">${binListHTML}</td>
+                    ${delInvCell}
                 </tr>`;
             });
 
