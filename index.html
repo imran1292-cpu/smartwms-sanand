@@ -110,17 +110,17 @@
 
         <!-- Tab 1: Master Data -->
         <div id="tab-master" class="space-y-6">
-            <!-- Admin Quick Clear Permission Panel (Only visible to Admin) -->
+            <!-- Admin Quick Clear/Delete Permission Panel (Only visible to Admin) -->
             <div id="admin-clear-perm-panel" class="hidden bg-indigo-50 border border-indigo-200 rounded-lg p-4 space-y-2 shadow-sm">
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <div>
-                        <h4 class="font-bold text-indigo-950 text-sm">🛡️ Admin: Clear बटन अनुमति प्रबंधन (User-wise Control)</h4>
-                        <p class="text-xs text-indigo-800">सामान्य यूज़र को Clear बटन नहीं दिखेंगे। जिस यूज़र ID / Email को अनुमति देंगे, केवल उसी को Clear बटन दिखेंगे।</p>
+                        <h4 class="font-bold text-indigo-950 text-sm">🛡️ Admin: Clear / Delete बटन अनुमति प्रबंधन (User-wise Control)</h4>
+                        <p class="text-xs text-indigo-800">सामान्य यूज़र को Clear या Delete बटन नहीं दिखेंगे। जिस यूज़र ID / Email को अनुमति देंगे, केवल उसी को Clear/Delete बटन दिखेंगे।</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <input type="text" id="quick-clear-user-input" placeholder="User ID / Email (e.g. user1@sanand.com)" class="p-1.5 border border-indigo-300 rounded text-xs bg-white w-56">
                         <button type="button" onclick="grantClearPermissionFromInput()" class="px-3 py-1.5 bg-indigo-600 text-white rounded text-xs font-bold hover:bg-indigo-700">
-                            + Allow Clear
+                            + Allow Clear / Delete
                         </button>
                     </div>
                 </div>
@@ -172,7 +172,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <div>
                         <h3 class="font-bold text-slate-800">📥 Bulk Stock Excel Upload</h3>
-                        <p class="text-xs text-slate-500">एक साथ कई बिन, Zone-A से Zone-T फ़्लोर या Line-1 में ओपनिंग/बल्क स्टॉक अपलोड करें।</p>
+                        <p class="text-xs text-slate-500">एक साथ 2,400 Bins (AA01-TF20), Zone-A से Zone-T फ़्लोर या Line-1 में ओपनिंग/बल्क स्टॉक अपलोड करें।</p>
                     </div>
                     <button onclick="downloadStockUploadTemplate()" class="px-3 py-1.5 bg-slate-100 text-slate-700 border rounded text-xs font-bold hover:bg-slate-200">
                         📄 Download Stock Excel Format
@@ -196,7 +196,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
                     <div>
                         <h3 class="font-bold text-slate-800">📥 Manual Stock &amp; Vehicle Inward</h3>
-                        <p class="text-xs text-slate-500">Vehicle Header: Plant code → Plant Name → Invoice No → Vehicle No → Transpport Name | Item Row: Material Code → Description → Pack Size → Unit → MRP → Qty. → Bin/Line-1/Zone → Remarks</p>
+                        <p class="text-xs text-slate-500">Allowed Location: 2,400 Bins (AA01–TF20), Line-1, या Zone-A से Zone-T (उदा. Zone-A). अमान्य नाम सिस्टम में पोस्ट नहीं होगा।</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button data-clear-btn="true" onclick="clearBulkStockData()" class="hidden px-3 py-2 bg-red-100 text-red-700 border border-red-300 rounded text-xs font-bold hover:bg-red-200">
@@ -273,7 +273,7 @@
                                 <th class="p-2">Qty.</th>
                                 <th class="p-2">Bin/Line-1/Zone</th>
                                 <th class="p-2">Remarks</th>
-                                <th class="p-2">Action</th>
+                                <th class="p-2" data-delete-col="true">Action</th>
                             </tr>
                         </thead>
                         <tbody id="inward-list" class="text-sm">
@@ -543,7 +543,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Target Bin / Line-1:</label>
-                                <input type="text" id="conv-target-bin" placeholder="AA01 या Line-1" class="p-2 border rounded text-sm w-full">
+                                <input type="text" id="conv-target-bin" placeholder="AA01, Zone-A या Line-1" class="p-2 border rounded text-sm w-full">
                             </div>
                         </div>
                     </div>
@@ -582,7 +582,7 @@
             <div class="bg-sky-50 border border-sky-200 p-5 rounded-lg space-y-4">
                 <div>
                     <h3 class="font-bold text-sky-950 text-lg">🔀 Multi-Bin Out &amp; Bin-to-Bin Transfer (एक साथ कई बिन से ज़रूरत अनुसार माल निकालें)</h3>
-                    <p class="text-xs text-sky-800">Material Code सर्च करके देखें कि स्टॉक किन-किन बिन या Line-1 में है। एक या अधिक बिन टिक करें, हर बिन में ज़रूरत के हिसाब से Out Qty डालें, और Destination Bin / Line-1 में ट्रांसफर करें।</p>
+                    <p class="text-xs text-sky-800">Material Code सर्च करके देखें कि स्टॉक किन-किन बिन या Line-1 में है। एक या अधिक बिन टिक करें, हर बिन में ज़रूरत के हिसाब से Out Qty डालें, और Destination Bin / Zone / Line-1 में ट्रांसफर करें।</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -605,7 +605,7 @@
                             <h4 class="font-bold text-blue-900 text-sm border-b pb-1">2. Destination Bin / Line-1</h4>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Destination Storage Bin / Line-1:</label>
-                                <input type="text" id="trf-target-bin" placeholder="e.g. BA05 या Line-1" class="p-2 border rounded text-sm w-full">
+                                <input type="text" id="trf-target-bin" placeholder="e.g. BA05, Zone-B या Line-1" class="p-2 border rounded text-sm w-full">
                             </div>
                             <div class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded border space-y-1">
                                 <div><b>Selected Bins Count:</b> <span id="trf-selected-bin-count" class="font-bold text-blue-800">0</span></div>
@@ -692,7 +692,7 @@
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-canTransfer" class="mgr-perm"> Bin-to-Bin Transfer</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-canReverse" class="mgr-perm"> Admin Pick Slip Reversal</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-canBackup" class="mgr-perm"> Backup / Restore</label>
-                        <label class="flex items-center gap-2 text-red-700 font-semibold"><input type="checkbox" id="perm-canClearData" class="mgr-perm"> 🗑️ Show Clear Buttons</label>
+                        <label class="flex items-center gap-2 text-red-700 font-semibold"><input type="checkbox" id="perm-canClearData" class="mgr-perm"> 🗑️ Show Clear / Delete Buttons</label>
                     </div>
                 </div>
 
@@ -768,7 +768,7 @@
             canTransfer: "Transfer",
             canReverse: "Reversal",
             canBackup: "Backup/Restore",
-            canClearData: "Clear Buttons"
+            canClearData: "Clear / Delete"
         };
 
         let inwardRecords = JSON.parse(localStorage.getItem("wms_inwards_v34") || "[]");
@@ -967,6 +967,7 @@
             return Boolean(user.permissions && user.permissions[permKey]);
         }
 
+        // केवल Admin या Admin द्वारा अनुमत यूज़र्स को ही Clear / Delete बटन दिखेंगे
         function canUserSeeClearButtons() {
             const user = getCurrentUser();
             if (!user) return false;
@@ -978,6 +979,9 @@
             const allowed = canUserSeeClearButtons();
             document.querySelectorAll('[data-clear-btn="true"]').forEach(btn => {
                 btn.classList.toggle("hidden", !allowed);
+            });
+            document.querySelectorAll('[data-delete-col="true"]').forEach(col => {
+                col.classList.toggle("hidden", !allowed);
             });
 
             const user = getCurrentUser();
@@ -998,7 +1002,7 @@
                 u.role === "admin" || Boolean(u.permissions && u.permissions.canClearData)
             );
             if (permittedUsers.length === 0) {
-                container.innerHTML = `<span class="text-slate-500">अभी केवल Admin के पास Clear बटन की अनुमति है।</span>`;
+                container.innerHTML = `<span class="text-slate-500">अभी केवल Admin के पास Clear / Delete बटन की अनुमति है।</span>`;
                 return;
             }
             container.innerHTML = `<span class="font-semibold text-indigo-950">Allowed Users:</span>` + permittedUsers.map(u => {
@@ -1013,7 +1017,7 @@
         function setUserClearPermission(targetUserId, allow) {
             const currentUser = getCurrentUser();
             if (!currentUser || currentUser.role !== "admin") {
-                alert("❌ केवल Admin ही Clear बटन की अनुमति बदल सकता है।");
+                alert("❌ केवल Admin ही Clear / Delete बटन की अनुमति बदल सकता है।");
                 return;
             }
             const cleanId = String(targetUserId || "").trim().toLowerCase();
@@ -1038,12 +1042,13 @@
 
             syncStateToCloud();
             applyClearButtonVisibility();
+            renderInwardTable();
             if (!document.getElementById("user-modal").classList.contains("hidden")) {
                 renderUsersList();
             }
             alert(allow
-                ? `✅ "${cleanId}" को Clear बटन देखने की अनुमति दे दी गई है।`
-                : `✅ "${cleanId}" से Clear बटन की अनुमति हटा दी गई है।`);
+                ? `✅ "${cleanId}" को Clear / Delete बटन देखने की अनुमति दे दी गई है।`
+                : `✅ "${cleanId}" से Clear / Delete बटन की अनुमति हटा दी गई है।`);
         }
 
         function grantClearPermissionFromInput() {
@@ -1106,6 +1111,7 @@
             });
 
             applyClearButtonVisibility();
+            renderInwardTable();
 
             const firstTab = getFirstAllowedTab();
             if (firstTab) {
@@ -1636,6 +1642,8 @@
             return bins;
         }
 
+        const VALID_2400_BIN_SET = new Set(getAll2400Bins());
+
         function normalizeZoneFloorBin(rawBin) {
             const cleaned = String(rawBin || "").trim().toUpperCase().replace(/[_\s]+/g, "-");
             const match = cleaned.match(/^ZONE-?([A-T])$/);
@@ -1645,7 +1653,39 @@
             return null;
         }
 
+        // केवल 2,400 मैप्ड Bins (AA01-TF20), Line-1, या Zone-A से Zone-T ही वैध लोकेशन माने जाएंगे
+        function validateMappedLocation(rawBin) {
+            const trimmed = String(rawBin || "").trim();
+            if (!trimmed) {
+                return { valid: false, normalized: "", reason: "Location खाली है। केवल 2,400 Bins (AA01-TF20), Line-1 या Zone-A से Zone-T डालें।" };
+            }
+
+            const lower = trimmed.toLowerCase();
+            if (lower === "line-1" || lower === "line1" || lower === "line_1") {
+                return { valid: true, normalized: FLOOR_BIN_NAME, reason: "" };
+            }
+
+            const zoneFloor = normalizeZoneFloorBin(trimmed);
+            if (zoneFloor) {
+                return { valid: true, normalized: zoneFloor, reason: "" };
+            }
+
+            const upperBin = trimmed.toUpperCase();
+            if (VALID_2400_BIN_SET.has(upperBin)) {
+                return { valid: true, normalized: upperBin, reason: "" };
+            }
+
+            return {
+                valid: false,
+                normalized: "",
+                reason: `अमान्य Bin/Zone/Floor "${trimmed}"! सिस्टम केवल मैप्ड 2,400 Bins (AA01–TF20), Line-1 या Zone-A से Zone-T को ही अनुमति देता है (जैसे Zone-A, AA01, Line-1)।`
+            };
+        }
+
         function normalizeBinCode(rawBin) {
+            const check = validateMappedLocation(rawBin);
+            if (check.valid) return check.normalized;
+
             const cleaned = String(rawBin || "").trim();
             if (!cleaned) return "";
             if (cleaned.toLowerCase() === "line-1" || cleaned.toLowerCase() === "line1" || cleaned.toLowerCase() === "line_1") {
@@ -1915,8 +1955,9 @@
                     const sheetData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
 
                     let count = 0;
-                    sheetData.forEach(row => {
-                        const bin = normalizeBinCode(row["Bin/Line-1/Zone"] || row["Storage Bin"] || row["Bin no / Line-1"] || row["Bin"] || row.StorageBin || row.Bin || "");
+                    const invalidRows = [];
+                    sheetData.forEach((row, idx) => {
+                        const rawBin = row["Bin/Line-1/Zone"] || row["Storage Bin"] || row["Bin no / Line-1"] || row["Bin"] || row.StorageBin || row.Bin || "";
                         const mat = String(row["Material Code"] || row.MaterialCode || row.Mat || "").trim();
                         const desc = String(row["Description"] || row.Desc || row.MaterialDescription || "-").trim();
                         const packSize = String(row["Pack Size"] || row["PackSize"] || row.Pack || "-").trim();
@@ -1927,7 +1968,13 @@
                         const qty = Number(row["Qty."] ?? row["Qty"] ?? row.Qty ?? row["Phy. Stock"] ?? row.PhyStock ?? row.Quantity ?? 0);
                         const remarks = String(row["Remarks"] || row.Remarks || row.Remark || "-").trim();
 
-                        if (mat && qty > 0 && bin) {
+                        if (mat && qty > 0) {
+                            const locCheck = validateMappedLocation(rawBin);
+                            if (!locCheck.valid) {
+                                invalidRows.push(`Row ${idx + 2} (Mat: ${mat}, Loc: "${rawBin}")`);
+                                return;
+                            }
+                            const bin = locCheck.normalized;
                             const resolvedPack = extractPackSize({ mat, desc, packSize });
                             inwardRecords.push({
                                 id: Date.now() + Math.random(),
@@ -1951,9 +1998,16 @@
                         }
                     });
 
-                    syncStateToCloud();
-                    renderInwardTable();
-                    alert(`सफलतापूर्वक ${count} स्टॉक रिकॉर्ड्स अपलोड और क्लाउड सिंक हो गए हैं!`);
+                    if (count > 0) {
+                        syncStateToCloud();
+                        renderInwardTable();
+                    }
+
+                    if (invalidRows.length > 0) {
+                        alert(`⚠️ ${count} वैध रिकॉर्ड अपलोड हुए, लेकिन अमान्य Bin/Zone/Floor के कारण ये पंक्तियाँ अस्वीकार कर दी गईं:\n${invalidRows.join("\n")}\n\nकेवल 2,400 Bins (AA01-TF20), Line-1 या Zone-A से Zone-T ही मान्य हैं।`);
+                    } else {
+                        alert(`सफलतापूर्वक ${count} स्टॉक रिकॉर्ड्स अपलोड और क्लाउड सिंक हो गए हैं!`);
+                    }
                 } catch (err) {
                     alert("फ़ाइल पढ़ने में त्रुटि। कृपया सही एक्सेल फॉर्मेट अपलोड करें।");
                 }
@@ -2576,10 +2630,11 @@
             const invoiceNo = String(document.getElementById("in-invoice-no")?.value || "").trim() || "-";
             const vehicle = String(document.getElementById("in-vehicle")?.value || "").trim() || "MANUAL";
             const transporter = String(document.getElementById("in-transporter")?.value || "").trim() || "-";
-            const rowElements = document.querySelectorAll(".inward-item-row");
-            let count = 0;
+            const rowElements = Array.from(document.querySelectorAll(".inward-item-row"));
+            const stagedItems = [];
 
-            rowElements.forEach(row => {
+            for (let i = 0; i < rowElements.length; i++) {
+                const row = rowElements[i];
                 const mat = row.querySelector(".item-mat").value.trim();
                 const descFull = row.querySelector(".item-desc").value;
                 const packInputElem = row.querySelector(".item-pack");
@@ -2587,11 +2642,20 @@
                 const sku = row.querySelector(".item-sku").value.trim() || "-";
                 const mrp = row.querySelector(".item-mrp").value || "0";
                 const qty = Number(row.querySelector(".item-qty").value);
-                const bin = normalizeBinCode(row.querySelector(".item-bin").value);
+                const rawBin = row.querySelector(".item-bin").value;
                 const remarks = row.querySelector(".item-remarks")?.value.trim() || "-";
 
-                if (mat && qty && bin) {
-                    inwardRecords.push({
+                if (mat || qty > 0 || String(rawBin || "").trim() !== "") {
+                    if (!mat || !qty || qty <= 0) {
+                        alert(`Row ${i + 1}: कृपया Material Code और Qty. सही भरें।`);
+                        return;
+                    }
+                    const locCheck = validateMappedLocation(rawBin);
+                    if (!locCheck.valid) {
+                        alert(`❌ Row ${i + 1} (Material: ${mat}): ${locCheck.reason}`);
+                        return;
+                    }
+                    stagedItems.push({
                         id: Date.now() + Math.random(),
                         plant: plantCode,
                         plantName,
@@ -2606,18 +2670,18 @@
                         batch: "B1",
                         mrp,
                         qty,
-                        bin,
+                        bin: locCheck.normalized,
                         remarks
                     });
-                    count++;
                 }
-            });
+            }
 
-            if (count === 0) {
-                alert("कृपया मटीरियल कोड, क्वांटिटी और Bin/Line-1/Zone भरें!");
+            if (stagedItems.length === 0) {
+                alert("कृपया मटीरियल कोड, क्वांटिटी और वैध Bin/Line-1/Zone भरें!");
                 return;
             }
 
+            inwardRecords.push(...stagedItems);
             syncStateToCloud();
             if (document.getElementById("in-plant-code")) document.getElementById("in-plant-code").value = "";
             if (document.getElementById("in-plant-name")) document.getElementById("in-plant-name").value = "";
@@ -2627,13 +2691,14 @@
             document.getElementById("inward-rows-container").innerHTML = "";
             addInwardRow();
             renderInwardTable();
-            alert(`सफलतापूर्वक ${count} आइटम इनवर्ड और क्लाउड सिंक हो गए हैं!`);
+            alert(`सफलतापूर्वक ${stagedItems.length} आइटम इनवर्ड और क्लाउड सिंक हो गए हैं!`);
         }
 
         function renderInwardTable() {
             const tbody = document.getElementById("inward-list");
+            const canDelete = canUserSeeClearButtons();
             if (inwardRecords.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="14" class="p-4 text-center text-slate-400">कोई इनवर्ड रिकॉर्ड उपलब्ध नहीं है।</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${canDelete ? 14 : 13}" class="p-4 text-center text-slate-400">कोई इनवर्ड रिकॉर्ड उपलब्ध नहीं है।</td></tr>`;
                 return;
             }
             let html = "";
@@ -2644,6 +2709,12 @@
                     ? "bg-amber-100 text-amber-900 font-mono font-bold"
                     : (isZoneFloor ? "bg-indigo-100 text-indigo-900 font-mono font-bold" : "uppercase bg-amber-50 font-mono");
                 const packSize = extractPackSize(item);
+                const deleteCell = canDelete
+                    ? `<td class="p-2" data-delete-col="true">
+                        <button onclick="deleteInward(${item.id || idx})" class="px-2 py-1 bg-red-100 text-red-600 rounded text-xs font-bold hover:bg-red-200">Delete</button>
+                       </td>`
+                    : "";
+
                 html += `<tr class="border-b hover:bg-slate-50">
                     <td class="p-2 font-mono font-semibold">${item.plant || "-"}</td>
                     <td class="p-2 text-xs">${item.plantName || "-"}</td>
@@ -2658,15 +2729,17 @@
                     <td class="p-2 font-bold text-green-600">${item.qty}</td>
                     <td class="p-2 ${binCellClass}">${normBin}</td>
                     <td class="p-2 text-xs text-slate-600">${item.remarks || "-"}</td>
-                    <td class="p-2">
-                        <button onclick="deleteInward(${item.id || idx})" class="px-2 py-1 bg-red-100 text-red-600 rounded text-xs font-bold hover:bg-red-200">Delete</button>
-                    </td>
+                    ${deleteCell}
                 </tr>`;
             });
             tbody.innerHTML = html;
         }
 
         function deleteInward(id) {
+            if (!canUserSeeClearButtons()) {
+                alert("❌ आपको Inward रिकॉर्ड डिलीट करने की अनुमति नहीं है। केवल Admin या अनुमत यूज़र ही डिलीट कर सकते हैं।");
+                return;
+            }
             inwardRecords = inwardRecords.filter(item => (item.id !== id && item !== inwardRecords[id]));
             syncStateToCloud();
             renderInwardTable();
@@ -2838,7 +2911,8 @@
             const targetDesc = String(document.getElementById("conv-target-desc").value || "-").trim();
             const targetQty = Number(document.getElementById("conv-target-qty").value);
             const targetMrp = String(document.getElementById("conv-target-mrp").value || "0").trim();
-            const targetBin = normalizeBinCode(document.getElementById("conv-target-bin").value);
+            const rawTargetBin = document.getElementById("conv-target-bin").value;
+            const locCheck = validateMappedLocation(rawTargetBin);
 
             const sourceRecord = inwardRecords.find(r => String(r.id) === String(selectedId));
             if (!sourceRecord) {
@@ -2849,11 +2923,14 @@
                 alert(`एरर: Consume Qty 0 से अधिक और उपलब्ध स्टॉक (${sourceRecord.qty}) से कम या बराबर होनी चाहिए!`);
                 return;
             }
-            if (!targetMat || !targetQty || targetQty <= 0 || !targetBin) {
-                alert("कृपया Target Material Code, New Qty. और Target Bin / Line-1 भरें!");
+            if (!targetMat || !targetQty || targetQty <= 0 || !locCheck.valid) {
+                alert(locCheck.valid
+                    ? "कृपया Target Material Code, New Qty. और Target Bin / Zone / Line-1 भरें!"
+                    : `❌ ${locCheck.reason}`);
                 return;
             }
 
+            const targetBin = locCheck.normalized;
             const normSourceBin = normalizeBinCode(sourceRecord.bin);
             sourceRecord.qty = Number(sourceRecord.qty) - consumeQty;
 
@@ -3015,17 +3092,19 @@
         }
 
         function executeMultiBinTransfer() {
-            const targetBin = normalizeBinCode(document.getElementById("trf-target-bin").value);
+            const rawTargetBin = document.getElementById("trf-target-bin").value;
+            const locCheck = validateMappedLocation(rawTargetBin);
             const checkedBins = Array.from(document.querySelectorAll(".trf-bin-chk:checked"));
 
             if (checkedBins.length === 0) {
                 alert("कृपया कम से कम एक Source Bin टिक करें!");
                 return;
             }
-            if (!targetBin) {
-                alert("कृपया Destination Storage Bin या Line-1 भरें!");
+            if (!locCheck.valid) {
+                alert(`❌ ${locCheck.reason}`);
                 return;
             }
+            const targetBin = locCheck.normalized;
 
             const plan = [];
             for (const chk of checkedBins) {
